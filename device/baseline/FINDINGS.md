@@ -192,3 +192,7 @@ Decision: default Clang 24.0.1 (r639965), fallback 23.0.1 (r614150).
   bigger Wine/Proton titles (same as current Fedora/Ubuntu/Arch/SteamOS defaults), no cost.
 - Tuner v0.1.0 (`companion/thor-tuner`, `scripts/build_tuner.sh`): max_map_count, optional zram
   algorithm via /data/adb/thor-tuner.conf (default lzo-rle = unchanged).
+- Tuner v0.1.0 boot test: max_map_count OK, but zram stayed OFF after the switch. KernelSU runs
+  service.sh in busybox ash standalone mode; busybox `swapon` has no `-p`. v0.1.1 calls
+  `/system/bin/toybox` for swapoff/mkswap/swapon; verified under `ASH_STANDALONE=1 busybox sh`
+  (zstd -> lzo-rle, swap active, prio 32758).

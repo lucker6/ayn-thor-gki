@@ -22,6 +22,10 @@ on:
         description: "Header for wakeup.c (only for ayn_compat=full, e.g. linux/foo.h)"
         default: ""
         type: string
+      crc_only:
+        description: "Fast mode: compile objects only (no vmlinux link), gate on .symversions CRCs"
+        default: false
+        type: boolean
       search_wakeup_crc:
         description: "Run the wakeup.c CRC search after the build"
         default: true
@@ -128,7 +132,25 @@ jobs:
           done' > "$GITHUB_WORKSPACE/res.log" 2>&1 &
           echo started
 
+      - name: Compile objects only (CRC mode, no link)
+        if: inputs.crc_only
+        run: |
+          echo 1000 > /proc/self/oom_score_adj
+          DIRS=""
+          for d in init usr kernel certs mm fs ipc security crypto block drivers sound net lib virt arch/arm64; do
+            [ -d "$KSRC/$d" ] && DIRS="$DIRS $d/"
+          done
+          sudo -E systemd-run --scope --quiet -p MemoryMax=13G -p MemorySwapMax=infinity \
+            --uid="$(id -u)" --gid="$(id -g)" -- \
+            env PATH="$PATH" HOME="$HOME" nice -n 15 \
+            make -C "$KSRC" O="$KOUT" -j"$(nproc)" CC="ccache clang" $DIRS > build1.log 2>&1 \
+            || { tail -n 80 build1.log; exit 1; }
+          python3 -I scripts/crc_from_symversions.py --out "$KOUT" --dest "$KOUT/symversions.symvers"
+          echo "SYMVERS=$KOUT/symversions.symvers" >> "$GITHUB_ENV"
+          ccache -s | head -n 12
+
       - name: Build stage 1 - compile (max 50 min)
+        if: ${{ !inputs.crc_only }}
         run: |
           # Prefer killing the build over the runner agent when memory runs out.
           echo 1000 > /proc/self/oom_score_adj
@@ -148,7 +170,7 @@ jobs:
           [ "$rc" = 0 ] || [ "$rc" = 124 ] || { tail -n 80 build1.log; exit 1; }
 
       - name: Save ccache after stage 1
-        if: always()
+        if: always() && !inputs.crc_only
         uses: actions/cache/save@v4
         with:
           path: .ccache
@@ -165,6 +187,7 @@ jobs:
           retention-days: 7
 
       - name: Build stage 2 - finish and link
+        if: ${{ !inputs.crc_only }}
         run: |
           echo 1000 > /proc/self/oom_score_adj
           set -o pipefail
@@ -178,6 +201,7 @@ jobs:
           tail -n 30 build.log
           test -f "$KOUT/arch/arm64/boot/Image"
           test -s "$KOUT/vmlinux.symvers"
+          echo "SYMVERS=$KOUT/vmlinux.symvers" >> "$GITHUB_ENV"
           ccache -s | head -n 20
 
       - name: Device CRC gate
@@ -188,7 +212,7 @@ jobs:
             full) EXPECT="" ;;
           esac
           set -o pipefail
-          python3 -I scripts/check_module_crcs.py --symvers "$KOUT/vmlinux.symvers" \
+          python3 -I scripts/check_module_crcs.py --symvers "$SYMVERS" \
             --ignore configs/crc_ignore.txt $EXPECT --show 60 | tee crc_gate.txt
 
       - name: Search wakeup.c CRC source change

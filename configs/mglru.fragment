@@ -1,0 +1,4 @@
+# MGLRU on by default (Phase 4.3): LRU_GEN is already built in (stock too) but starts disabled.
+# Only flips the default of the lru_gen_caps static keys; Android can still override it via
+# persist.device_config.mglru_native.lru_gen_config (init.rc).
+CONFIG_LRU_GEN_ENABLED=y

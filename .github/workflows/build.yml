@@ -36,6 +36,11 @@ on:
         default: "on"
         type: choice
         options: ["off", "on"]
+      mglru:
+        description: "MGLRU enabled at boot (configs/mglru.fragment): off | on"
+        default: "off"
+        type: choice
+        options: ["off", "on"]
       crc_only:
         description: "Fast mode: compile objects only (no vmlinux link), gate on .symversions CRCs"
         default: false
@@ -46,7 +51,7 @@ on:
         type: boolean
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.clang_version }}-${{ inputs.ack_commit }}-${{ inputs.kernelsu }}-${{ inputs.ntsync }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.clang_version }}-${{ inputs.ack_commit }}-${{ inputs.kernelsu }}-${{ inputs.ntsync }}-${{ inputs.mglru }}
   cancel-in-progress: false
 
 permissions:
@@ -155,6 +160,9 @@ jobs:
           if [ "${{ inputs.ntsync }}" = on ]; then
             bash scripts/apply_patches.sh "$KSRC" patches/ntsync
             FRAGS+=(configs/ntsync.fragment)
+          fi
+          if [ "${{ inputs.mglru }}" = on ]; then
+            FRAGS+=(configs/mglru.fragment)
           fi
           git -C "$KSRC" add -A
           git -C "$KSRC" -c user.name=ci -c user.email=ci@localhost commit -qm "features" || true
@@ -281,7 +289,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: thor-gki-${{ env.ACK_SHA }}-${{ inputs.clang_version }}-${{ inputs.ayn_compat }}-ksu-${{ inputs.kernelsu }}-ntsync-${{ inputs.ntsync }}
+          name: thor-gki-${{ env.ACK_SHA }}-${{ inputs.clang_version }}-${{ inputs.ayn_compat }}-ksu-${{ inputs.kernelsu }}-ntsync-${{ inputs.ntsync }}-mglru-${{ inputs.mglru }}
           path: dist/
           retention-days: 14
 

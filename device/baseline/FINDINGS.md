@@ -69,3 +69,7 @@ Tool: `scripts/check_module_crcs.py` (imports of all stock modules vs. kernel `v
   MEM window. Fix: `apply_compat.sh full` disables that bus match (stock 5.15.123 behaviour).
 - `/system/etc/bpf/fuse_media.o` is rejected by the verifier (`Permission denied`) on stock and
   on our kernel alike - not a regression.
+- RAM boot test of run 47316580311 (with the of/address fix): 387/387 stock modules load, no
+  version/CFI/format errors; PCIe root bus gets `mem 0x60200000-0x63ffffff` as on stock, Wi-Fi
+  (kiwi_v2) connects (ping OK), Bluetooth on/off, GPU, audio card, 2 displays, touch, SD card,
+  charging and /dev/i2c-* work. Fan and controls need a hands-on check by the user.

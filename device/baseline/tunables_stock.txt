@@ -1,0 +1,55 @@
+## ZRAM
+/sys/block/zram0/comp_algorithm = lzo [lzo-rle] lz4 zstd  
+/sys/block/zram0/disksize = 4294967296 
+/sys/block/zram0/mm_stat = 701370368 159417852 183726080        0 189534208    25691     6598     4145    10224 
+Filename				Type		Size		Used		Priority
+/dev/block/zram0                        partition	4194300		686080		32758
+/data/swap.img                          file		4194300		0		0
+## MEM
+MemTotal:        7363580 kB
+MemFree:           96836 kB
+MemAvailable:    4951464 kB
+Buffers:           47268 kB
+Cached:          4832084 kB
+## VM
+/proc/sys/vm/swappiness = 100 
+/proc/sys/vm/max_map_count = 65530 
+/proc/sys/vm/page-cluster = 0 
+/sys/kernel/mm/lru_gen/enabled = 0x0000 
+/sys/kernel/mm/transparent_hugepage/enabled = always madvise [never] 
+## IO
+/sys/block/sda/queue/scheduler = mq-deadline kyber [bfq] none 
+/sys/block/sda/queue/read_ahead_kb = 512 
+/sys/block/sdb/queue/scheduler = mq-deadline kyber [bfq] none 
+/sys/block/sdb/queue/read_ahead_kb = 512 
+/sys/block/sdc/queue/scheduler = mq-deadline kyber [bfq] none 
+/sys/block/sdc/queue/read_ahead_kb = 512 
+/sys/block/sdd/queue/scheduler = mq-deadline kyber [bfq] none 
+/sys/block/sdd/queue/read_ahead_kb = 512 
+/sys/block/sde/queue/scheduler = mq-deadline kyber [bfq] none 
+/sys/block/sde/queue/read_ahead_kb = 512 
+/sys/block/sdf/queue/scheduler = mq-deadline kyber [bfq] none 
+/sys/block/sdf/queue/read_ahead_kb = 512 
+## NET
+/proc/sys/net/ipv4/tcp_congestion_control = cubic 
+/proc/sys/net/ipv4/tcp_available_congestion_control = reno cubic 
+/proc/sys/net/core/default_qdisc = pfifo_fast 
+## CPU
+/sys/devices/system/cpu/cpufreq/policy0/scaling_governor = walt 
+/sys/devices/system/cpu/cpufreq/policy0/cpuinfo_max_freq = 2016000 
+/sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq = cat: /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq: Permission denied 
+/sys/devices/system/cpu/cpufreq/policy0/related_cpus = 0 1 2 
+/sys/devices/system/cpu/cpufreq/policy3/scaling_governor = walt 
+/sys/devices/system/cpu/cpufreq/policy3/cpuinfo_max_freq = 2803200 
+/sys/devices/system/cpu/cpufreq/policy3/scaling_max_freq = 2803200 
+/sys/devices/system/cpu/cpufreq/policy3/related_cpus = 3 4 5 6 
+/sys/devices/system/cpu/cpufreq/policy7/scaling_governor = walt 
+/sys/devices/system/cpu/cpufreq/policy7/cpuinfo_max_freq = 3187200 
+/sys/devices/system/cpu/cpufreq/policy7/scaling_max_freq = 3187200 
+/sys/devices/system/cpu/cpufreq/policy7/related_cpus = 7 
+## GPU
+/sys/class/kgsl/kgsl-3d0/max_gpuclk = 680000000 
+/sys/class/kgsl/kgsl-3d0/gpu_available_frequencies = 680000000 615000000 550000000 475000000 401000000 348000000 295000000 220000000 124800000  
+/sys/class/kgsl/kgsl-3d0/devfreq/governor = msm-adreno-tz 
+## DEV
+ls: /dev/ntsync: No such file or directory

@@ -1,0 +1,16 @@
+device/stock_modules/
+device/backup/
+*.img
+*.ko
+*.gz
+CLAUDE.md
+# may contain serial numbers / MAC addresses – keep local only
+device/baseline/getprop.txt
+device/baseline/cmdline.txt
+device/baseline/bootconfig.txt
+device/baseline/dmesg_stock.txt
+*.btf
+PLAN.md
+__pycache__/
+*.pyc
+device/baseline/mounts.txt

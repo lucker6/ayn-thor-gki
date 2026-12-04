@@ -1,0 +1,44 @@
+# Phase 0 baseline findings (2026-12-04, wireless ADB, no root)
+
+- Build: `qti/kalama/kalama:13/TKQ1.231222.001/eng.Thor.20260206.163241:user/release-keys`, build type `user`, first API level 33, slot `_a`, bootloader unlocked (orange).
+- Kernel: `5.15.123-android13-8-gafd857749d1f`, built 2026-02-05 by "build-user@build-host", AOSP Clang 14.0.7 (r450784e).
+- Module vermagic: `5.15.123-gafd857749d1f SMP preempt mod_unload modversions aarch64`.
+- Root: `adb root` impossible (user build). Root via **Magisk 31.1** (`/product/bin/su -> magisk`, patched into `init_boot_a`); shell granted 2026-12-04.
+- Partitions: boot, init_boot, vendor_boot, dtbo, vbmeta, vbmeta_system, recovery (all A/B), super.
+- `system_dlkm` EXISTS, but contains only `zram.ko` and `zsmalloc.ko`.
+- `vendor_dlkm`: 292 `.ko`; vendor_boot ramdisk: 306 `.ko` (102 in first-stage `modules.load`). All 387 loaded modules are covered by pulled `.ko` files.
+- `module_crcs.txt`: 34,101 (symbol, CRC, module, source) entries from vendor_dlkm + system_dlkm + vendor_boot, 4,386 unique symbols (includes inter-module symbols; CI must filter to vmlinux exports). No symbol has conflicting CRCs.
+- RAM: MemTotal 7.36 GB. Swap: zram0 4 GiB (lzo-rle, prio 32758) + `/data/swap.img` 4 GiB file swap (prio 0).
+- VM: swappiness 100, max_map_count 65530, MGLRU 0x0000, THP `[never]`.
+- I/O: sda-sdf `bfq`, read_ahead 512. Net: cubic (only reno/cubic), qdisc pfifo_fast.
+- CPU: policy0 (0-2) 2.016 GHz, policy3 (3-6) 2.803 GHz, policy7 (7) 3.187 GHz, all `walt`.
+- GPU: max 680 MHz, governor msm-adreno-tz. `/dev/ntsync` missing.
+- Slots: `boot_a == boot_b`; `init_boot_a != init_boot_b` (Magisk on a); `vendor_boot_a != vendor_boot_b` (slot b likely older build). Active slot: a.
+- vendor_boot: header v4, cmdline `video=vfb:640x400,bpp=32,memsize=3072000 nosoftlockup bootconfig buildvariant=user`, bootconfig `androidboot.hardware=qcom androidboot.memcg=1 androidboot.usbcontroller=a600000.dwc3`.
+- Backups: 14 images (boot, init_boot, vendor_boot, dtbo, vbmeta, vbmeta_system, recovery; both slots) in `device/backup/`, sha256 verified against the device (`SHA256SUMS`). Local only, never committed.
+- Privacy: getprop/cmdline/bootconfig/dmesg stay local (gitignored), they may contain serial numbers or MACs.
+
+## KMI analysis vs. Google GKI (2026-12-04)
+Tool: `scripts/check_module_crcs.py` (imports of all stock modules vs. kernel `vmlinux.symvers`).
+- Google GKI builds 5.15.123 (ab11185979), 5.15.137 (ab11194610, ab11768710, ab12401338) and
+  5.15.211 (android13-5.15-2026-09_r6, ab16965219) ALL give the identical result:
+  2,814 matched, 1,526 provided by modules, **44 CRC mismatches**, 2 unresolved.
+  -> Google's KMI is stable across LTS updates; the AYN stock kernel deviates from GKI.
+- Mismatch group A (real ABI change): `struct mmc_host` has an extra field
+  `u32 cd_debounce_delay_ms;` between `max_current_180` and `caps` (BTF of stock kernel).
+  Affects all `mmc_*`/`sdhci_*` exports -> `sdhci-msm` (SD card!) would not load.
+- Mismatch group B (CRC only): 11 exports of `drivers/base/power/wakeup.c`
+  (`__pm_relax`, `__pm_stay_awake`, `pm_relax`, `pm_stay_awake`, `pm_wakeup_*_event`,
+  `device_init_wakeup`, `device_set_wakeup_capable`, `device_wakeup_disable`,
+  `wakeup_source_register/unregister`). BTF shows `struct wakeup_source` and all other
+  types identical -> genksyms input differs (e.g. changed includes), ABI unchanged.
+  Used by gunyah, dwc3-msm (USB), cnss2 / qca_cld3 (Wi-Fi), qti_battery_charger,
+  msm_geni_serial, pci-msm … -> a plain Google GKI would very likely not boot properly.
+- Unresolved: `glink_touch_channel_init`, `glink_touch_tx_msg` (used by `pt_ts`, `raydium_ts`,
+  which are not loaded on the Thor) -> irrelevant.
+- Full BTF diff stock vs. Google 5.15.123: besides `mmc_host` only
+  `enum sel_inos` (+`SEL_ENFORCE_START`, selinuxfs, internal) and extra built-in drivers:
+  Realtek r8168 Ethernet, `i2c-dev` (`/dev/i2c-2..7` in use), 6LoWPAN, a `switch_dev` class.
+- Stock BTF saved as `stock_vmlinux.btf` (local only, gitignored).
+- LineageOS `android_kernel_ayn_qcs8550` (5.15.223) does NOT carry the `mmc_host` change
+  (it rebuilds all modules) -> not usable as source for stock-module compatibility.

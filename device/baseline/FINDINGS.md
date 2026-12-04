@@ -88,3 +88,19 @@ ACK `bd343994e82a`, compat full, same fragment. All candidates pass config and C
 | 14.0.7 | r450784e | 47316580311 | PASS | PASS (stock toolchain) |
 
 Decision: default Clang 24.0.1 (r639965), fallback 23.0.1 (r614150).
+
+## Phase 4.1: KernelSU-Next (2026-12-04)
+- KernelSU-Next v3.4.2 (`4c706b5938665866ebe16944a481a7b91e3396af`) built in via
+  `scripts/add_kernelsu.sh`; KSU_VERSION 33355 = official manager build. Run 47325969060 (Clang
+  24.0.1): config gate PASS (CONFIG_KSU only new deviation), CRC gate PASS (0 mismatches, checked
+  locally; the CI boot.img step had hit an HTTP 503 from googlesource).
+- Magisk removed with user approval: stock `init_boot` restored to `init_boot_a` from
+  `device/backup/init_boot_b.img` (verified stock: Magisk's `.backup/.magisk` records
+  `SHA1=f5d53e58...` = sha1 of init_boot_b.img; original init identical). Magisk leftovers and the
+  old disabled module `ayn-thor-tuner` backed up to `device/backup/magisk_leftovers_20261204/`,
+  then removed; Magisk app uninstalled.
+- RAM boot: manager reports Working / 33355 / GKI, `su` from adb shell gives `u:r:ksu:s0`,
+  387/387 modules, 0 CFI/Oops/BUG, Wi-Fi, GPU, audio, 2 displays, SD, charging OK.
+- SELinux is permissive on the AYN stock firmware too (all AVC lines `permissive=1` in the stock
+  dmesg) - not caused by our kernel.
+- Until our kernel is flashed to `boot`, a normal reboot gives stock kernel without root.

@@ -27,8 +27,8 @@ on:
         default: "linux/gpio.h"
         type: string
       kernelsu:
-        description: "KernelSU-Next built in: none | next (pinned v3.4.2)"
-        default: "none"
+        description: "KernelSU-Next built in: none | next (pinned v3.4.2, tested)"
+        default: "next"
         type: choice
         options: [none, next]
       crc_only:

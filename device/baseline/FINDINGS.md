@@ -127,3 +127,22 @@ Decision: default Clang 24.0.1 (r639965), fallback 23.0.1 (r614150).
   lmkd killed only cached apps (oom_score_adj >= 900), no kernel errors.
 - Swap layout: zram0 4 GiB (prio 32758) plus AYN's `/data/swap.img` 4 GiB file swap (prio 0,
   unused while zram has room). Relevant for Phase 4.4 (ZRAM).
+
+## Phase 4.4: ZRAM (2026-12-04) - no kernel change
+- zram/zsmalloc are stock GKI modules from `system_dlkm` (not in our boot image); zram0 4 GiB,
+  `lzo-rle` (CONFIG_ZRAM_DEF_COMP, stock and gki_defconfig), max_comp_streams 8, swappiness 100,
+  page-cluster 0, bg cgroup swappiness 140. lz4, zstd, deflate are already available in-kernel.
+- No vetted LZ4/zram patch at WildKernels/kernel_patches@70c394f1; no stock module uses LZ4_*
+  symbols directly.
+- Benchmark on the device (temporary zram1, 516 MiB of real anonymous memory from the biggest
+  processes, 323 MiB of it zero/same-filled, 193 MiB real data; 3 runs each, MGLRU kernel):
+
+  | Algorithm | Ratio | Write (516 MiB) | Read (516 MiB) |
+  |---|---|---|---|
+  | lzo-rle | 2.7 | 993-1086 ms | 295-320 ms |
+  | lz4 | 2.5 | 1021-1318 ms | 273-298 ms |
+  | zstd | 3.8 | ~1900 ms | 525-534 ms |
+
+  lz4 vs lzo-rle: within noise (read ~5 % faster, 7 % worse ratio). zstd: ~40 % more data per
+  RAM, but ~1.8x slower swap-in. Decision: no kernel change; algorithm/size are runtime settings
+  and go to the tuner (Phase 5) with an A/B test (lzo-rle vs zstd) under real use.

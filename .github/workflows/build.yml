@@ -61,7 +61,7 @@ jobs:
       - name: Add swap (LTO safety margin)
         run: |
           sudo swapoff -a || true
-          sudo fallocate -l 4G /swapfile2 && sudo chmod 600 /swapfile2
+          sudo fallocate -l 32G /swapfile2 && sudo chmod 600 /swapfile2
           sudo mkswap /swapfile2 >/dev/null && sudo swapon /swapfile2
           free -h
 
@@ -121,14 +121,49 @@ jobs:
           make -C "$KSRC" O="$KOUT" gki_defconfig
           make -C "$KSRC" O="$KOUT" -s kernelrelease | tee kernelrelease.txt
 
-      - name: Build Image (ThinLTO)
+      - name: Start resource monitor
         run: |
+          nohup bash -c 'while sleep 30; do
+            echo "[res] $(date -u +%H:%M:%S) $(LC_ALL=C free -m | awk "/Mem:/{print \"mem_used=\"\$3\"M avail=\"\$7\"M\"} /Swap:/{print \"swap_used=\"\$3\"M\"}" | tr "\n" " ") disk_free=$(df -BG --output=avail / | tail -1 | tr -d " ") top=$(ps -eo rss,comm --sort=-rss | sed -n 2p | tr -s " ")"
+          done' > "$GITHUB_WORKSPACE/res.log" 2>&1 &
+          echo started
+
+      - name: Build stage 1 - compile (max 50 min)
+        run: |
+          # Prefer killing the build over the runner agent when memory runs out.
+          echo 1000 > /proc/self/oom_score_adj
+          rc=0
+          timeout 50m nice -n 15 make -C "$KSRC" O="$KOUT" -j"$(nproc)" CC="ccache clang" Image > build1.log 2>&1 || rc=$?
+          echo "stage 1 exit code: $rc (124 = time limit, continue in stage 2)"
+          tail -n 20 build1.log
+          tail -n 5 res.log
+          ccache -s | head -n 12
+          [ "$rc" = 0 ] || [ "$rc" = 124 ] || { tail -n 80 build1.log; exit 1; }
+
+      - name: Save ccache after stage 1
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ccache-${{ inputs.kernel_branch }}-${{ inputs.clang_version }}-${{ github.run_id }}-s1
+
+      - name: Upload stage 1 diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage1-diagnostics-${{ github.run_id }}
+          path: |
+            build1.log
+            res.log
+          retention-days: 7
+
+      - name: Build stage 2 - finish and link
+        run: |
+          echo 1000 > /proc/self/oom_score_adj
           set -o pipefail
-          ( while sleep 60; do
-              echo "[res] $(date -u +%H:%M:%S) $(free -m | awk '/Mem:/{print "mem_used="$3"M avail="$7"M"} /Swap:/{print "swap_used="$3"M"}' | tr '\n' ' ') disk_free=$(df -BG --output=avail / | tail -1 | tr -d ' ') objs=$(find "$KOUT" -name '*.o' 2>/dev/null | wc -l) last: $(tail -n 1 build.log 2>/dev/null | cut -c1-80)"
-            done ) &
+          ( while sleep 60; do tail -n 1 res.log; tail -n 1 build.log 2>/dev/null | cut -c1-100; done ) &
           MON=$!
-          nice -n 15 make -C "$KSRC" O="$KOUT" -j"$(nproc)" CC="ccache clang" Image > build.log 2>&1 || { kill $MON; tail -n 80 build.log; exit 1; }
+          nice -n 15 make -C "$KSRC" O="$KOUT" -j"$(nproc)" CC="ccache clang" Image > build.log 2>&1 || { kill $MON; tail -n 80 build.log; dmesg 2>/dev/null | tail -n 20; exit 1; }
           kill $MON
           tail -n 30 build.log
           test -f "$KOUT/arch/arm64/boot/Image"
@@ -161,7 +196,7 @@ jobs:
         if: always()
         run: |
           mkdir -p dist
-          cp -f build.log kernelrelease.txt crc_gate.txt wakeup_search.txt wakeup_build.log dist/ 2>/dev/null || true
+          cp -f build.log build1.log res.log kernelrelease.txt crc_gate.txt wakeup_search.txt wakeup_build.log dist/ 2>/dev/null || true
           cp -f "$KOUT/arch/arm64/boot/Image" "$KOUT/vmlinux.symvers" "$KOUT/.config" dist/ 2>/dev/null || true
           ls -la dist
 

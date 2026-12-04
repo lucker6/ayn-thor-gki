@@ -37,8 +37,8 @@ on:
         type: choice
         options: ["off", "on"]
       mglru:
-        description: "MGLRU enabled at boot (configs/mglru.fragment): off | on"
-        default: "off"
+        description: "MGLRU enabled at boot (configs/mglru.fragment): off | on (tested)"
+        default: "on"
         type: choice
         options: ["off", "on"]
       crc_only:

@@ -114,3 +114,16 @@ Decision: default Clang 24.0.1 (r639965), fallback 23.0.1 (r614150).
   `WINEESYNC=1` wineserver opens /dev/ntsync but uses esync (0 ntsync objects, ~1500 eventfds).
   After removing WINEESYNC from the container env: 1095 `anon_inode:ntsync` objects (wineserver
   870, game 124), 0 esync memfds, no kernel errors. Proton opt-out variable: `PROTON_NO_NTSYNC`.
+
+## Phase 4.3: MGLRU (2026-12-04)
+- Stock and gki_defconfig: `CONFIG_LRU_GEN=y` but disabled (`/sys/kernel/mm/lru_gen/enabled`
+  0x0000). Android init.rc only reacts to `persist.device_config.mglru_native.lru_gen_config`
+  (unset on the Thor). `CONFIG_LRU_GEN_ENABLED=y` flips the static key default only.
+- Run 47333245475 (Clang 24, KSU, NTSync, MGLRU): config + CRC gate PASS (0 mismatches).
+  RAM boot: lru_gen 0x0003 = maximum on arm64 (NONLEAF_YOUNG is only reported with
+  CONFIG_ARCH_HAS_NONLEAF_PMD_YOUNG, x86 only; mm/vmscan.c), 387/387 modules, 0 errors.
+- User load test (Winlator game + apps on the 2nd screen), 2 min after boot: zram 593 MB -> 144 MB
+  (ratio ~4.1), pswpout 374k pages, allocstall 30, PSI memory some avg60 0.26 %, full 0.15 %;
+  lmkd killed only cached apps (oom_score_adj >= 900), no kernel errors.
+- Swap layout: zram0 4 GiB (prio 32758) plus AYN's `/data/swap.img` 4 GiB file swap (prio 0,
+  unused while zram has room). Relevant for Phase 4.4 (ZRAM).

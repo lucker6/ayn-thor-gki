@@ -26,6 +26,11 @@ on:
         description: "Header for wakeup.c (only for ayn_compat=full)"
         default: "linux/gpio.h"
         type: string
+      kernelsu:
+        description: "KernelSU-Next built in: none | next (pinned v3.4.2)"
+        default: "none"
+        type: choice
+        options: [none, next]
       crc_only:
         description: "Fast mode: compile objects only (no vmlinux link), gate on .symversions CRCs"
         default: false
@@ -36,7 +41,7 @@ on:
         type: boolean
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.clang_version }}-${{ inputs.ack_commit }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.clang_version }}-${{ inputs.ack_commit }}-${{ inputs.kernelsu }}
   cancel-in-progress: false
 
 permissions:
@@ -136,11 +141,18 @@ jobs:
           set -o pipefail
           make -C "$KSRC" O="$KOUT" gki_defconfig
           cp "$KOUT/.config" gki_defconfig.config
-          "$KSRC/scripts/kconfig/merge_config.sh" -m -O "$KOUT" "$KOUT/.config" configs/thor.fragment
+          # Features are added after the gki_defconfig snapshot, so the config gate sees them.
+          FRAGS=(configs/thor.fragment)
+          if [ "${{ inputs.kernelsu }}" = next ]; then
+            bash scripts/add_kernelsu.sh "$KSRC" 4c706b5938665866ebe16944a481a7b91e3396af   # v3.4.2
+            FRAGS+=(configs/kernelsu.fragment)
+          fi
+          git -C "$KSRC" -c user.name=ci -c user.email=ci@localhost commit -qam "features" || true
+          "$KSRC/scripts/kconfig/merge_config.sh" -m -O "$KOUT" "$KOUT/.config" "${FRAGS[@]}"
           make -C "$KSRC" O="$KOUT" olddefconfig
           cp "$KOUT/.config" final.config
           python3 -I scripts/check_config.py --base gki_defconfig.config --final final.config \
-            --fragment configs/thor.fragment --allowlist configs/allowlist.txt | tee config_gate.txt
+            $(printf -- '--fragment %s ' "${FRAGS[@]}") --allowlist configs/allowlist.txt | tee config_gate.txt
           make -C "$KSRC" O="$KOUT" -s kernelrelease | tee kernelrelease.txt
 
       - name: Start resource monitor
@@ -259,7 +271,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: thor-gki-${{ env.ACK_SHA }}-${{ inputs.clang_version }}-${{ inputs.ayn_compat }}
+          name: thor-gki-${{ env.ACK_SHA }}-${{ inputs.clang_version }}-${{ inputs.ayn_compat }}-ksu-${{ inputs.kernelsu }}
           path: dist/
           retention-days: 14
 

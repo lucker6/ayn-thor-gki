@@ -1,0 +1,2 @@
+# KernelSU-Next built in (Phase 4.1). Requires KPROBES and EXT4_FS (both in gki_defconfig).
+CONFIG_KSU=y

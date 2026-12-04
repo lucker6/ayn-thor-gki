@@ -22,11 +22,14 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base", required=True, type=Path, help=".config from plain gki_defconfig")
     ap.add_argument("--final", required=True, type=Path)
-    ap.add_argument("--fragment", required=True, type=Path)
+    ap.add_argument("--fragment", required=True, type=Path, action="append")
     ap.add_argument("--allowlist", required=True, type=Path)
     a = ap.parse_args()
 
-    base, final, frag = load(a.base), load(a.final), load(a.fragment)
+    base, final = load(a.base), load(a.final)
+    frag = {}
+    for f in a.fragment:
+        frag.update(load(f))
     allowed = {l.split()[0] for l in a.allowlist.read_text().splitlines() if l.strip() and not l.startswith("#")}
     ok = True
     for k, v in sorted(frag.items()):

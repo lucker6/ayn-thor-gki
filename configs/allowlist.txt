@@ -1,0 +1,5 @@
+# Options allowed to differ from plain gki_defconfig: NAME  reason
+CONFIG_LTO_CLANG_THIN   same as AYN stock kernel; link needs far less memory than full LTO
+CONFIG_LTO_CLANG_FULL   disabled in favour of ThinLTO (stock)
+CONFIG_I2C_CHARDEV      stock has it built in; /dev/i2c-* used by AYN userspace
+CONFIG_LOG_BUF_SHIFT    stock value 22 (4 MiB log buffer)

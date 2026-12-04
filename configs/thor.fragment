@@ -1,0 +1,9 @@
+# AYN Thor deviations from gki_defconfig. Every option here must be listed in
+# configs/allowlist.txt with a reason. KMI-relevant options are never changed.
+# Stock AYN kernel uses ThinLTO; gki_defconfig defaults to full LTO (needs ~31G to link).
+CONFIG_LTO_CLANG_THIN=y
+# CONFIG_LTO_CLANG_FULL is not set
+# Stock: built in, /dev/i2c-2..7 are used by AYN userspace.
+CONFIG_I2C_CHARDEV=y
+# Stock: 4 MiB kernel log buffer (helps boot diagnostics).
+CONFIG_LOG_BUF_SHIFT=22

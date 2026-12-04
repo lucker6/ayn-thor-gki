@@ -52,3 +52,7 @@ Tool: `scripts/check_module_crcs.py` (imports of all stock modules vs. kernel `v
   (`linux/gpio.h`, `linux/of_gpio.h`, `linux/gpio/driver.h`, …) pulls in
   `struct gpio_chip`; AYN most likely added `#include <linux/gpio.h>`.
 - Build resources: `ld.lld` peaks at ~14.7 GB RSS during the vmlinux ThinLTO link.
+- **Run 47305009666 (compat `full`: mmc_host field + `#include <linux/gpio.h>` in wakeup.c):
+  device CRC gate PASS – 0 mismatches, 0 unresolved** (2,858 matched in vmlinux, 1,526 provided
+  by modules, 2 ignored). Kernel `5.15.223-android13-8-g6787a3f2a990`, build time 20 min.
+- Link memory with the systemd scope: swap peaked at 16.4 GB, runner kept >= 1.3 GB RAM free.

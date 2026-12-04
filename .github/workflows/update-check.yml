@@ -1,0 +1,68 @@
+name: Weekly upstream update check
+
+# Compares the pinned upstream versions in build.yml with upstream and opens an issue when
+# something is newer. It never builds or releases anything on its own.
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # Mondays 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare pins with upstream
+        id: cmp
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          W=.github/workflows/build.yml
+          branch=$(grep -A3 'kernel_branch:' "$W" | sed -n 's/.*default: "\(.*\)"/\1/p' | head -1)
+          ack_pin=$(grep -A3 'ack_commit:' "$W" | sed -n 's/.*default: "\(.*\)"/\1/p' | head -1)
+          ksu_pin=$(sed -n 's/.*add_kernelsu\.sh.*# \(v[0-9.]*\).*/\1/p' "$W" | head -1)
+          bbg_pin=$(sed -n 's/.*add_bbg\.sh "\$KSRC" \([0-9a-f]\{40\}\).*/\1/p' "$W" | head -1)
+          for v in branch ack_pin ksu_pin bbg_pin; do
+            [ -n "${!v}" ] || { echo "could not parse $v from $W"; exit 1; }
+          done
+          ack_head=$(git ls-remote https://android.googlesource.com/kernel/common "refs/heads/$branch" | cut -f1)
+          ksu_latest=$(gh api repos/KernelSU-Next/KernelSU-Next/releases/latest --jq .tag_name)
+          bbg_head=$(git ls-remote https://github.com/vc-teahouse/Baseband-guard HEAD | cut -f1)
+          for v in ack_head ksu_latest bbg_head; do
+            [ -n "${!v}" ] || { echo "upstream query for $v failed"; exit 1; }
+          done
+          {
+            echo "| Component | Pinned | Upstream | |"
+            echo "|---|---|---|---|"
+            row() { if [ "$2" = "$3" ]; then s=current; else s="**update**"; fi; echo "| $1 | \`$2\` | \`$3\` | $s |"; }
+            row "ACK $branch" "$ack_pin" "$ack_head"
+            row "KernelSU-Next" "$ksu_pin" "$ksu_latest"
+            row "Baseband-guard" "$bbg_pin" "$bbg_head"
+          } > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '\*\*update\*\*' report.md; then echo "updates=yes" >> "$GITHUB_OUTPUT"; else echo "updates=no" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Open issue (once per state)
+        if: steps.cmp.outputs.updates == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title="Upstream updates available ($(sha256sum report.md | cut -c1-8))"
+          if gh issue list --state open --search "\"$title\" in:title" --json number --jq 'length' | grep -qx 0; then
+            {
+              cat report.md
+              echo
+              echo "Next steps: update the pin, run *Build AYN Thor GKI kernel*, check all gates,"
+              echo "RAM boot with \`fastboot boot\`, then release. No automatic build or release."
+            } > body.md
+            gh issue create --title "$title" --body-file body.md
+          else
+            echo "issue already open: $title"
+          fi

@@ -59,3 +59,13 @@ Tool: `scripts/check_module_crcs.py` (imports of all stock modules vs. kernel `v
 - Run 47309517449 (ThinLTO like stock, I2C_CHARDEV=y, LOG_BUF_SHIFT=22): config gate PASS
   (4 allowlisted deviations from gki_defconfig), CRC gate PASS, boot.img (header v4, unsigned AVB
   footer) built; cold build 17 min, no swap used.
+- RAM boot test of run 47309517449 (`fastboot boot`): Android boots, 386/387 modules load, GPU,
+  audio, both displays, touch, SD card, charging and USB work. **Wi-Fi fails**: `cnss_pci ... BAR 0:
+  can't assign (bogus alignment)`, `kiwi_v2` not loaded. Cause: the 5.15 LTS backport
+  "of: address: Add support for 3 address cell bus" (absent in v5.15.170, present in v5.15.180)
+  adds a `default-flags` bus matching every node with `#address-cells = 3`. The Thor PCIe node
+  `qcom,pcie@1c00000` has no `device_type` and is not named `pcie`, so its `ranges` are parsed
+  with raw flag cells (`root bus resource [??? ... flags 0x2000000]`) and the endpoint gets no
+  MEM window. Fix: `apply_compat.sh full` disables that bus match (stock 5.15.123 behaviour).
+- Same test: `/system/etc/bpf/fuse_media.o` is rejected by the verifier (`R1 invalid mem access
+  'inv'`), stock loads it. To investigate.

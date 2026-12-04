@@ -173,3 +173,22 @@ Decision: default Clang 24.0.1 (r639965), fallback 23.0.1 (r614150).
   the /dev inode timestamp, never partition data): modem_a, xbl_a, persist denied (dmesg
   `deny setattr on protected partition`, modem_a mtime unchanged), misc and boot_a allowed
   (mtime updated). Note: toybox touch exits 0 even when utimensat fails.
+
+## Phase 5: tuner measurements (2026-12-04, kernel run 47338018012, RAM boot)
+- Wi-Fi `cmd wifi force-low-latency-mode`: ping to the router, 200 x 50 ms, 2 runs each:
+  disabled avg 4.96/4.72 ms (mdev 3.7/1.9), enabled 4.49/4.56 ms (mdev 2.9/3.3) - no
+  measurable gain; streaming apps request the low-latency lock themselves. Not in the tuner.
+- I/O scheduler, cold-cache read of 380 MiB Winlator imagefs files on UFS (2 runs):
+  bfq 748/751 ms, mq-deadline 726/725 ms, none 729/719 ms; parallel with a second reader
+  730-764 ms for all. <= 3 %, stock bfq kept. (SD card numbers invalid: FUSE path served from
+  cache despite drop_caches.)
+- THP: stock `never`. With `madvise`, Skyrim (Winlator, Proton 11 arm64ec/FEX) gets 8-38 MB
+  AnonHugePages. Metric: CPU time of TESV.exe over 31 s at a constant 60 fps (vsync), same save
+  and position, game restarted per setting: madvise 64.8 / 68.5 s, never 65.8 / 64.8 s -
+  no measurable gain. Not in the tuner. (SurfaceFlinger `--latency` works on the
+  `SurfaceView[...XServerDisplayActivity](BLAST)#N` layer; the id changes when the activity is
+  recreated.)
+- vm.max_map_count: Skyrim uses 4545 of 65530 maps; raised to 1048576 as crash prevention for
+  bigger Wine/Proton titles (same as current Fedora/Ubuntu/Arch/SteamOS defaults), no cost.
+- Tuner v0.1.0 (`companion/thor-tuner`, `scripts/build_tuner.sh`): max_map_count, optional zram
+  algorithm via /data/adb/thor-tuner.conf (default lzo-rle = unchanged).

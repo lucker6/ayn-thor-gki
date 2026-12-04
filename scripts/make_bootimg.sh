@@ -12,16 +12,21 @@ G=https://android.googlesource.com
 
 mkdir -p "$TOOLS/mkbootimg" "$TOOLS/avb"
 if [ ! -f "$TOOLS/mkbootimg/mkbootimg.py" ]; then
-  curl -fsSL "$G/platform/system/tools/mkbootimg/+archive/${MKBOOTIMG_COMMIT}.tar.gz" | tar -xz -C "$TOOLS/mkbootimg"
+  curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o "$TOOLS/mkbootimg.tar.gz" \
+    "$G/platform/system/tools/mkbootimg/+archive/${MKBOOTIMG_COMMIT}.tar.gz"
+  tar -xzf "$TOOLS/mkbootimg.tar.gz" -C "$TOOLS/mkbootimg"
 fi
 if [ ! -f "$TOOLS/avb/avbtool.py" ]; then
-  curl -fsSL "$G/platform/external/avb/+/${AVB_COMMIT}/avbtool.py?format=TEXT" | base64 -d > "$TOOLS/avb/avbtool.py"
+  curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o "$TOOLS/avbtool.b64" \
+    "$G/platform/external/avb/+/${AVB_COMMIT}/avbtool.py?format=TEXT"
+  base64 -d "$TOOLS/avbtool.b64" > "$TOOLS/avb/avbtool.py"
 fi
 
 python3 -s "$TOOLS/mkbootimg/mkbootimg.py" --header_version 4 --kernel "$IMAGE" \
   --os_version 13.0.0 --os_patch_level 2024-01 --output "$OUT"
 python3 -s "$TOOLS/avb/avbtool.py" add_hash_footer --image "$OUT" \
   --partition_name boot --partition_size 100663296 --rollback_index 1704067200 \
+  --salt "$(sha256sum "$IMAGE" | cut -d" " -f1)" \
   --prop com.android.build.boot.os_version:13 \
   --prop com.android.build.boot.security_patch:2024-01-01
 

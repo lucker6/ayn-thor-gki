@@ -19,7 +19,7 @@ esac
 mkdir -p "$DEST"
 URL="${BASE}/${COMMIT}/clang-${VER}.tar.gz"
 echo "Fetching ${URL}"
-curl -fsSL --retry 3 "$URL" -o "${DEST}.tar.gz"
+curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 "$URL" -o "${DEST}.tar.gz"
 sha256sum "${DEST}.tar.gz"
 tar -xzf "${DEST}.tar.gz" -C "$DEST"
 rm -f "${DEST}.tar.gz"

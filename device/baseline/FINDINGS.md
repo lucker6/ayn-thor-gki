@@ -146,3 +146,16 @@ Decision: default Clang 24.0.1 (r639965), fallback 23.0.1 (r614150).
   lz4 vs lzo-rle: within noise (read ~5 % faster, 7 % worse ratio). zstd: ~40 % more data per
   RAM, but ~1.8x slower swap-in. Decision: no kernel change; algorithm/size are runtime settings
   and go to the tuner (Phase 5) with an A/B test (lzo-rle vs zstd) under real use.
+
+## Phase 4.5: ptrace fix and usbhid.jspoll (2026-12-04) - no kernel change
+- `gki_ptrace.patch` (WildKernels/kernel_patches@70c394f1, sha256 1c56885c...) backports the
+  mainline change that moves setting `ptrace_message` into `ptrace_stop()` (new
+  `ptrace_notify(int, unsigned long)` signature; not exported in 5.15, so KMI-neutral) and adds
+  extra resets of `ptrace_message` to avoid leaking stale data such as the zygote PID - a root
+  detection hiding measure. Nothing in it targets Wine/FEX; the plan's assumption was not
+  verified. Not applied.
+- `usbhid.jspoll`: usbhid is built in (`CONFIG_USB_HID=y`), `/sys/module/usbhid/parameters/jspoll`
+  is writable at runtime (default 0 = device bInterval). The built-in Thor gamepad ("Xbox Wireless
+  Controller", 2020:0112) is a virtual uinput device (`/sys/devices/virtual/input/input9`)
+  created by AYN userspace, so jspoll does not affect it; only external wired USB controllers.
+  Optional runtime setting for the tuner (Phase 5).

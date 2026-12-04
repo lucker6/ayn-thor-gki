@@ -31,6 +31,11 @@ on:
         default: "next"
         type: choice
         options: [none, next]
+      ntsync:
+        description: "NTSync driver (patches/ntsync): off | on"
+        default: "off"
+        type: choice
+        options: ["off", "on"]
       crc_only:
         description: "Fast mode: compile objects only (no vmlinux link), gate on .symversions CRCs"
         default: false
@@ -41,7 +46,7 @@ on:
         type: boolean
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.clang_version }}-${{ inputs.ack_commit }}-${{ inputs.kernelsu }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.clang_version }}-${{ inputs.ack_commit }}-${{ inputs.kernelsu }}-${{ inputs.ntsync }}
   cancel-in-progress: false
 
 permissions:
@@ -147,7 +152,12 @@ jobs:
             bash scripts/add_kernelsu.sh "$KSRC" 4c706b5938665866ebe16944a481a7b91e3396af   # v3.4.2
             FRAGS+=(configs/kernelsu.fragment)
           fi
-          git -C "$KSRC" -c user.name=ci -c user.email=ci@localhost commit -qam "features" || true
+          if [ "${{ inputs.ntsync }}" = on ]; then
+            bash scripts/apply_patches.sh "$KSRC" patches/ntsync
+            FRAGS+=(configs/ntsync.fragment)
+          fi
+          git -C "$KSRC" add -A
+          git -C "$KSRC" -c user.name=ci -c user.email=ci@localhost commit -qm "features" || true
           "$KSRC/scripts/kconfig/merge_config.sh" -m -O "$KOUT" "$KOUT/.config" "${FRAGS[@]}"
           make -C "$KSRC" O="$KOUT" olddefconfig
           cp "$KOUT/.config" final.config
@@ -271,7 +281,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: thor-gki-${{ env.ACK_SHA }}-${{ inputs.clang_version }}-${{ inputs.ayn_compat }}-ksu-${{ inputs.kernelsu }}
+          name: thor-gki-${{ env.ACK_SHA }}-${{ inputs.clang_version }}-${{ inputs.ayn_compat }}-ksu-${{ inputs.kernelsu }}-ntsync-${{ inputs.ntsync }}
           path: dist/
           retention-days: 14
 

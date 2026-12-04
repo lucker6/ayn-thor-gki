@@ -42,8 +42,8 @@ on:
         type: choice
         options: ["off", "on"]
       bbg:
-        description: "Baseband-guard LSM (pinned 48d9fdea): off | on"
-        default: "off"
+        description: "Baseband-guard LSM (pinned 48d9fdea): off | on (tested)"
+        default: "on"
         type: choice
         options: ["off", "on"]
       crc_only:

@@ -159,3 +159,17 @@ Decision: default Clang 24.0.1 (r639965), fallback 23.0.1 (r614150).
   Controller", 2020:0112) is a virtual uinput device (`/sys/devices/virtual/input/input9`)
   created by AYN userspace, so jspoll does not affect it; only external wired USB controllers.
   Optional runtime setting for the tuner (Phase 5).
+
+## Phase 4.6: Baseband-guard (2026-12-04)
+- vc-teahouse/Baseband-guard@48d9fdea643bcb41d204541400e9d8656b97a54f (GPL-2.0, main; last
+  release v1.1 is from 2025-12) via `scripts/add_bbg.sh`; `CONFIG_LSM` with `baseband_guard`
+  right after `selinux`. Run 47338018012: config gate PASS (CONFIG_BBG, CONFIG_LSM), CRC gate PASS.
+- Logic: processes in the SELinux domains su/ksu/magisk (and their children) are untrusted; for
+  them writes, setattr and destructive ioctls on block devices are denied unless the partition is
+  boot/init_boot/vendor_boot/vendor_kernel_boot/dtbo/vbmeta*/recovery/userdata/cache/metadata/misc
+  or zram. Other domains (init, update_engine, vold ...) are not affected.
+- RAM boot: banner "baseband_guard version: 48d9fdea", 387/387 modules, 0 CFI/Oops/BUG, MGLRU,
+  NTSync and KernelSU unchanged. Test as `u:r:ksu:s0` with `touch -c` on the device nodes (only
+  the /dev inode timestamp, never partition data): modem_a, xbl_a, persist denied (dmesg
+  `deny setattr on protected partition`, modem_a mtime unchanged), misc and boot_a allowed
+  (mtime updated). Note: toybox touch exits 0 even when utimensat fails.

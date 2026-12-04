@@ -1,0 +1,12 @@
+# Subset of ayn_crc_deviations.txt exported by drivers/base/power/wakeup.c (CRC-only difference, identical BTF).
+device_init_wakeup
+device_set_wakeup_capable
+device_wakeup_disable
+__pm_relax
+pm_relax
+__pm_stay_awake
+pm_stay_awake
+pm_wakeup_dev_event
+pm_wakeup_ws_event
+wakeup_source_register
+wakeup_source_unregister

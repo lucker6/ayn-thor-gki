@@ -1,0 +1,162 @@
+name: Build AYN Thor GKI kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_branch:
+        description: "ACK branch (KMI branch android13-5.15 is the GKI release source)"
+        default: "android13-5.15"
+        type: choice
+        options: [android13-5.15, android13-5.15-lts]
+      clang_version:
+        description: "AOSP Clang (r450784e = ACK default Clang 14.0.7)"
+        default: "r450784e"
+        type: choice
+        options: [r450784e, r547379, r584948, r596125, r614150, r639965]
+      ayn_compat:
+        description: "AYN stock-module compatibility: none | mmc | full"
+        default: "mmc"
+        type: choice
+        options: [none, mmc, full]
+      wakeup_include:
+        description: "Header for wakeup.c (only for ayn_compat=full, e.g. linux/foo.h)"
+        default: ""
+        type: string
+      search_wakeup_crc:
+        description: "Run the wakeup.c CRC search after the build"
+        default: true
+        type: boolean
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      ARCH: arm64
+      LLVM: "1"
+      LLVM_IAS: "1"
+      BRANCH: android13-5.15
+      KMI_GENERATION: "8"
+      KCFLAGS: "-D__ANDROID_COMMON_KERNEL__"
+      KBUILD_BUILD_USER: build-user
+      KBUILD_BUILD_HOST: build-host
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 3G
+      KSRC: ${{ github.workspace }}/kernel
+      KOUT: ${{ github.workspace }}/out
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - name: Install host packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            bc bison flex cpio kmod libelf-dev libssl-dev dwarves ccache lz4 python3 rsync
+          pahole --version
+
+      - name: Clone ACK
+        run: |
+          git clone --depth=1 --branch "${{ inputs.kernel_branch }}" \
+            https://android.googlesource.com/kernel/common "$KSRC"
+          git -C "$KSRC" log -1 --format='ACK HEAD: %H %s'
+          echo "ACK_SHA=$(git -C "$KSRC" rev-parse --short=12 HEAD)" >> "$GITHUB_ENV"
+          grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL) =' "$KSRC/Makefile"
+
+      - name: Cache toolchain
+        id: tc
+        uses: actions/cache@v4
+        with:
+          path: toolchain
+          key: clang-${{ inputs.clang_version }}-v1
+
+      - name: Fetch toolchain
+        if: steps.tc.outputs.cache-hit != 'true'
+        run: bash scripts/fetch_toolchain.sh "${{ inputs.clang_version }}" "$PWD/toolchain"
+
+      - name: Add toolchain to PATH
+        run: |
+          echo "$PWD/toolchain/bin" >> "$GITHUB_PATH"
+          "$PWD/toolchain/bin/clang" --version | head -1
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-${{ inputs.kernel_branch }}-${{ inputs.clang_version }}-${{ github.run_id }}
+          restore-keys: ccache-${{ inputs.kernel_branch }}-${{ inputs.clang_version }}-
+
+      - name: Apply AYN compatibility changes
+        run: |
+          bash scripts/apply_compat.sh "$KSRC" "${{ inputs.ayn_compat }}" "${{ inputs.wakeup_include }}"
+          # Commit so that setlocalversion does not append -dirty.
+          git -C "$KSRC" -c user.name=ci -c user.email=ci@localhost commit -qam "AYN compat: ${{ inputs.ayn_compat }}" || true
+
+      - name: Configure (gki_defconfig)
+        run: |
+          make -C "$KSRC" O="$KOUT" gki_defconfig
+          make -C "$KSRC" O="$KOUT" -s kernelrelease | tee kernelrelease.txt
+
+      - name: Build Image (ThinLTO)
+        run: |
+          make -C "$KSRC" O="$KOUT" -j"$(nproc)" CC="ccache clang" Image 2>&1 | tail -n 40
+          test -f "$KOUT/arch/arm64/boot/Image"
+          test -s "$KOUT/vmlinux.symvers"
+          ccache -s | head -n 20
+
+      - name: Device CRC gate
+        run: |
+          case "${{ inputs.ayn_compat }}" in
+            none) EXPECT="--expect-failures configs/ayn_crc_deviations.txt" ;;
+            mmc)  EXPECT="--expect-failures configs/ayn_crc_deviations_wakeup.txt" ;;
+            full) EXPECT="" ;;
+          esac
+          python3 -I scripts/check_module_crcs.py --symvers "$KOUT/vmlinux.symvers" \
+            --ignore configs/crc_ignore.txt $EXPECT --show 60 | tee crc_gate.txt
+
+      - name: Search wakeup.c CRC source change
+        if: inputs.search_wakeup_crc && inputs.ayn_compat != 'full'
+        continue-on-error: true
+        run: |
+          touch "$KSRC/drivers/base/power/wakeup.c"
+          make -C "$KSRC" O="$KOUT" V=1 CC="ccache clang" drivers/base/power/wakeup.o > wakeup_build.log 2>&1
+          python3 -I scripts/find_wakeup_crc.py --kernel-src "$KSRC" --out "$KOUT" \
+            --build-log wakeup_build.log --reference device/baseline/module_crcs.txt \
+            --symbols configs/ayn_crc_deviations_wakeup.txt | tee wakeup_search.txt
+
+      - name: Collect outputs
+        if: always()
+        run: |
+          mkdir -p dist
+          cp -f kernelrelease.txt crc_gate.txt wakeup_search.txt wakeup_build.log dist/ 2>/dev/null || true
+          cp -f "$KOUT/arch/arm64/boot/Image" "$KOUT/vmlinux.symvers" "$KOUT/.config" dist/ 2>/dev/null || true
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: thor-gki-${{ env.ACK_SHA }}-${{ inputs.clang_version }}-${{ inputs.ayn_compat }}
+          path: dist/
+          retention-days: 14
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## AYN Thor GKI build"
+            echo "- ACK: \`${{ inputs.kernel_branch }}\` @ \`${ACK_SHA:-?}\`, Clang \`${{ inputs.clang_version }}\`, compat \`${{ inputs.ayn_compat }}\`"
+            echo "- Release: \`$(cat kernelrelease.txt 2>/dev/null)\`"
+            echo '```'; tail -n 15 crc_gate.txt 2>/dev/null; echo '```'
+            if [ -f wakeup_search.txt ]; then echo '### wakeup.c search'; echo '```'; tail -n 8 wakeup_search.txt; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"

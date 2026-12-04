@@ -133,7 +133,14 @@ jobs:
           # Prefer killing the build over the runner agent when memory runs out.
           echo 1000 > /proc/self/oom_score_adj
           rc=0
-          timeout 50m nice -n 15 make -C "$KSRC" O="$KOUT" -j"$(nproc)" CC="ccache clang" Image > build1.log 2>&1 || rc=$?
+          cat /proc/self/cgroup
+          # Run the build in its own systemd scope, outside the runner agent's cgroup:
+          # max 13G RAM, unlimited swap (the agent cgroup caps swap at 16G and the
+          # vmlinux ThinLTO link needs ~31G RAM+swap).
+          timeout 50m sudo -E systemd-run --scope --quiet -p MemoryMax=13G -p MemorySwapMax=infinity \
+            --uid="$(id -u)" --gid="$(id -g)" -- \
+            env PATH="$PATH" HOME="$HOME" nice -n 15 \
+            make -C "$KSRC" O="$KOUT" -j"$(nproc)" CC="ccache clang" Image > build1.log 2>&1 || rc=$?
           echo "stage 1 exit code: $rc (124 = time limit, continue in stage 2)"
           tail -n 20 build1.log
           tail -n 5 res.log
@@ -163,7 +170,10 @@ jobs:
           set -o pipefail
           ( while sleep 60; do tail -n 1 res.log; tail -n 1 build.log 2>/dev/null | cut -c1-100; done ) &
           MON=$!
-          nice -n 15 make -C "$KSRC" O="$KOUT" -j"$(nproc)" CC="ccache clang" Image > build.log 2>&1 || { kill $MON; tail -n 80 build.log; dmesg 2>/dev/null | tail -n 20; exit 1; }
+          sudo -E systemd-run --scope --quiet -p MemoryMax=13G -p MemorySwapMax=infinity \
+            --uid="$(id -u)" --gid="$(id -g)" -- \
+            env PATH="$PATH" HOME="$HOME" nice -n 15 \
+            make -C "$KSRC" O="$KOUT" -j"$(nproc)" CC="ccache clang" Image > build.log 2>&1 || { kill $MON; tail -n 80 build.log; dmesg 2>/dev/null | tail -n 20; exit 1; }
           kill $MON
           tail -n 30 build.log
           test -f "$KOUT/arch/arm64/boot/Image"

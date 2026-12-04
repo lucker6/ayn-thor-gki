@@ -13,8 +13,8 @@ on:
         default: "bd343994e82abd6ccf58c7e99fcdd806f4927f0c"
         type: string
       clang_version:
-        description: "AOSP Clang (r450784e = ACK default Clang 14.0.7)"
-        default: "r450784e"
+        description: "AOSP Clang (r639965 = Clang 24.0.1, tested; fallback r614150 = 23.0.1; r450784e = stock 14.0.7)"
+        default: "r639965"
         type: choice
         options: [r450784e, r547379, r584948, r596125, r614150, r639965]
       ayn_compat:

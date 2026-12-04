@@ -73,3 +73,18 @@ Tool: `scripts/check_module_crcs.py` (imports of all stock modules vs. kernel `v
   version/CFI/format errors; PCIe root bus gets `mem 0x60200000-0x63ffffff` as on stock, Wi-Fi
   (kiwi_v2) connects (ping OK), Bluetooth on/off, GPU, audio card, 2 displays, touch, SD card,
   charging and /dev/i2c-* work. Fan and controls need a hands-on check by the user.
+
+## Phase 3: toolchain (2026-12-04)
+ACK `bd343994e82a`, compat full, same fragment. All candidates pass config and CRC gates
+(0 mismatches); only warning is a host-tool one (`scripts/sorttable.c`, -Wunused-but-set-global).
+
+| Clang | AOSP rev | Run | Gates | RAM boot |
+|---|---|---|---|---|
+| 24.0.1 | r639965 | 47319650440 | PASS | PASS: 387/387 modules, Wi-Fi, 0 CFI/Oops/BUG after ~8 min user load test |
+| 23.0.1 | r614150 | 47319660094 | PASS | not tested (fallback) |
+| 22.0.2 | r596125 | 47319669775 | PASS | - |
+| 22.0.0 | r584948 | 47319678917 | PASS | - |
+| 20.0.0 | r547379 | 47319687972 | PASS | - |
+| 14.0.7 | r450784e | 47316580311 | PASS | PASS (stock toolchain) |
+
+Decision: default Clang 24.0.1 (r639965), fallback 23.0.1 (r614150).

@@ -56,3 +56,6 @@ Tool: `scripts/check_module_crcs.py` (imports of all stock modules vs. kernel `v
   device CRC gate PASS – 0 mismatches, 0 unresolved** (2,858 matched in vmlinux, 1,526 provided
   by modules, 2 ignored). Kernel `5.15.223-android13-8-g6787a3f2a990`, build time 20 min.
 - Link memory with the systemd scope: swap peaked at 16.4 GB, runner kept >= 1.3 GB RAM free.
+- Run 47309517449 (ThinLTO like stock, I2C_CHARDEV=y, LOG_BUF_SHIFT=22): config gate PASS
+  (4 allowlisted deviations from gki_defconfig), CRC gate PASS, boot.img (header v4, unsigned AVB
+  footer) built; cold build 17 min, no swap used.

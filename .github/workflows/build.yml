@@ -32,8 +32,8 @@ on:
         type: choice
         options: [none, next]
       ntsync:
-        description: "NTSync driver (patches/ntsync): off | on"
-        default: "off"
+        description: "NTSync driver (patches/ntsync): off | on (tested)"
+        default: "on"
         type: choice
         options: ["off", "on"]
       crc_only:

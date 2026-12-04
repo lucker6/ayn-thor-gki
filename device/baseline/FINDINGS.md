@@ -104,3 +104,13 @@ Decision: default Clang 24.0.1 (r639965), fallback 23.0.1 (r614150).
 - SELinux is permissive on the AYN stock firmware too (all AVC lines `permissive=1` in the stock
   dmesg) - not caused by our kernel.
 - Until our kernel is flashed to `boot`, a normal reboot gives stock kernel without root.
+
+## Phase 4.2: NTSync (2026-12-04)
+- WildKernels/kernel_patches@70c394f16d82 `ntsync_base.patch` + `ntsync_compat_android13-5.15.patch`,
+  vendored in `patches/ntsync/` (sha256 pinned). Run 47329075010 (Clang 24.0.1, KSU + NTSync):
+  config gate PASS (CONFIG_NTSYNC new), CRC gate PASS (0 mismatches).
+- RAM boot: `/dev/ntsync` crw-rw-rw- `u:object_r:gpu_device:s0`, 387/387 modules, 0 CFI/Oops/BUG.
+- Winlator (com.winlator.vanilla) with Proton 11.0-7 arm64ec, Skyrim: with the container default
+  `WINEESYNC=1` wineserver opens /dev/ntsync but uses esync (0 ntsync objects, ~1500 eventfds).
+  After removing WINEESYNC from the container env: 1095 `anon_inode:ntsync` objects (wineserver
+  870, game 124), 0 esync memfds, no kernel errors. Proton opt-out variable: `PROTON_NO_NTSYNC`.

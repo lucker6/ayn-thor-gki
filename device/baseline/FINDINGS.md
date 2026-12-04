@@ -67,5 +67,5 @@ Tool: `scripts/check_module_crcs.py` (imports of all stock modules vs. kernel `v
   `qcom,pcie@1c00000` has no `device_type` and is not named `pcie`, so its `ranges` are parsed
   with raw flag cells (`root bus resource [??? ... flags 0x2000000]`) and the endpoint gets no
   MEM window. Fix: `apply_compat.sh full` disables that bus match (stock 5.15.123 behaviour).
-- Same test: `/system/etc/bpf/fuse_media.o` is rejected by the verifier (`R1 invalid mem access
-  'inv'`), stock loads it. To investigate.
+- `/system/etc/bpf/fuse_media.o` is rejected by the verifier (`Permission denied`) on stock and
+  on our kernel alike - not a regression.

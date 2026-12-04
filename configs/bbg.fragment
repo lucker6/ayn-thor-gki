@@ -1,0 +1,8 @@
+# Baseband-guard (Phase 4.6): blocks writes from root domains (ksu/su/magisk and their children)
+# to block devices except boot/init_boot/vendor_boot/dtbo/vbmeta*/recovery/userdata/metadata/misc
+# and zram. OTA (update_engine), init and fastboot are not affected.
+CONFIG_BBG=y
+# CONFIG_BBG_BLOCK_BOOT is not set
+# CONFIG_BBG_BLOCK_RECOVERY is not set
+# baseband_guard right after selinux: blob offsets of all earlier LSMs stay unchanged.
+CONFIG_LSM="landlock,lockdown,yama,loadpin,safesetid,integrity,selinux,baseband_guard,smack,tomoyo,apparmor,bpf"

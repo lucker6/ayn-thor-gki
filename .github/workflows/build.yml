@@ -41,17 +41,18 @@ on:
         default: "on"
         type: choice
         options: ["off", "on"]
+      bbg:
+        description: "Baseband-guard LSM (pinned 48d9fdea): off | on"
+        default: "off"
+        type: choice
+        options: ["off", "on"]
       crc_only:
         description: "Fast mode: compile objects only (no vmlinux link), gate on .symversions CRCs"
         default: false
         type: boolean
-      search_wakeup_crc:
-        description: "Run the wakeup.c CRC search after the build"
-        default: false
-        type: boolean
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.clang_version }}-${{ inputs.ack_commit }}-${{ inputs.kernelsu }}-${{ inputs.ntsync }}-${{ inputs.mglru }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.clang_version }}-${{ inputs.ack_commit }}-${{ inputs.kernelsu }}-${{ inputs.ntsync }}-${{ inputs.mglru }}-${{ inputs.bbg }}
   cancel-in-progress: false
 
 permissions:
@@ -164,6 +165,10 @@ jobs:
           if [ "${{ inputs.mglru }}" = on ]; then
             FRAGS+=(configs/mglru.fragment)
           fi
+          if [ "${{ inputs.bbg }}" = on ]; then
+            bash scripts/add_bbg.sh "$KSRC" 48d9fdea643bcb41d204541400e9d8656b97a54f
+            FRAGS+=(configs/bbg.fragment)
+          fi
           git -C "$KSRC" add -A
           git -C "$KSRC" -c user.name=ci -c user.email=ci@localhost commit -qm "features" || true
           "$KSRC/scripts/kconfig/merge_config.sh" -m -O "$KOUT" "$KOUT/.config" "${FRAGS[@]}"
@@ -267,29 +272,18 @@ jobs:
           python3 -I scripts/check_module_crcs.py --symvers "$SYMVERS" \
             --ignore configs/crc_ignore.txt $EXPECT --show 60 | tee crc_gate.txt
 
-      - name: Search wakeup.c CRC source change
-        if: inputs.search_wakeup_crc && inputs.ayn_compat != 'full'
-        continue-on-error: true
-        run: |
-          touch "$KSRC/drivers/base/power/wakeup.c"
-          make -C "$KSRC" O="$KOUT" V=1 CC="ccache clang" drivers/base/power/wakeup.o > wakeup_build.log 2>&1
-          set -o pipefail
-          python3 -I scripts/find_wakeup_crc.py --kernel-src "$KSRC" --out "$KOUT" \
-            --build-log wakeup_build.log --reference device/baseline/module_crcs.txt \
-            --symbols configs/ayn_crc_deviations_wakeup.txt | tee wakeup_search.txt
-
       - name: Collect outputs
         if: always()
         run: |
           mkdir -p dist
-          cp -f boot.img gki_defconfig.config final.config config_gate.txt build.log build1.log res.log kernelrelease.txt crc_gate.txt wakeup_search.txt wakeup_build.log dist/ 2>/dev/null || true
+          cp -f boot.img gki_defconfig.config final.config config_gate.txt build.log build1.log res.log kernelrelease.txt crc_gate.txt dist/ 2>/dev/null || true
           cp -f "$KOUT/arch/arm64/boot/Image" "$KOUT/vmlinux.symvers" dist/ 2>/dev/null || true
           ls -la dist
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: thor-gki-${{ env.ACK_SHA }}-${{ inputs.clang_version }}-${{ inputs.ayn_compat }}-ksu-${{ inputs.kernelsu }}-ntsync-${{ inputs.ntsync }}-mglru-${{ inputs.mglru }}
+          name: thor-gki-${{ env.ACK_SHA }}-${{ inputs.clang_version }}-${{ inputs.ayn_compat }}-ksu-${{ inputs.kernelsu }}-ntsync-${{ inputs.ntsync }}-mglru-${{ inputs.mglru }}-bbg-${{ inputs.bbg }}
           path: dist/
           retention-days: 14
 
@@ -301,5 +295,4 @@ jobs:
             echo "- ACK: \`${{ inputs.kernel_branch }}\` @ \`${ACK_SHA:-?}\`, Clang \`${{ inputs.clang_version }}\`, compat \`${{ inputs.ayn_compat }}\`"
             echo "- Release: \`$(cat kernelrelease.txt 2>/dev/null)\`"
             echo '```'; tail -n 3 config_gate.txt 2>/dev/null; tail -n 15 crc_gate.txt 2>/dev/null; echo '```'
-            if [ -f wakeup_search.txt ]; then echo '### wakeup.c search'; echo '```'; tail -n 8 wakeup_search.txt; echo '```'; fi
           } >> "$GITHUB_STEP_SUMMARY"

@@ -6,3 +6,5 @@ CONFIG_LOG_BUF_SHIFT    stock value 22 (4 MiB log buffer)
 CONFIG_KSU              KernelSU-Next built in (root for the tuner module), Phase 4.1
 CONFIG_NTSYNC           NTSync driver built in (Wine/Winlator sync primitives), Phase 4.2
 CONFIG_LRU_GEN_ENABLED  MGLRU enabled at boot (static key default only), Phase 4.3
+CONFIG_BBG              Baseband-guard LSM built in, Phase 4.6
+CONFIG_LSM              gki_defconfig order plus baseband_guard after selinux, Phase 4.6

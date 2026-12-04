@@ -196,3 +196,12 @@ Decision: default Clang 24.0.1 (r639965), fallback 23.0.1 (r614150).
   service.sh in busybox ash standalone mode; busybox `swapon` has no `-p`. v0.1.1 calls
   `/system/bin/toybox` for swapoff/mkswap/swapon; verified under `ASH_STANDALONE=1 busybox sh`
   (zstd -> lzo-rle, swap active, prio 32758).
+
+## Phase 6: measurement (2026-12-04) - stopped by user decision, no stock comparison
+- `scripts/bench_thor.sh` (no root): boot time, 14 apps cold start + relaunch (HOT/WARM = kept),
+  lmkd/am kills, swap/refault counters, optional incompressible dd memory hog (oom_score_adj -1000).
+- Custom kernel aaec314 only: boot to enable_screen 10.7 s; no hog: 22/28 kept, avg cold start
+  252 ms; 2 GB hog: 10/28 kept (round 1: 1/14 with 20 lmkd kills, round 2: 9/14), avg cold start
+  261 ms; 3 GB hog: 0/14 kept. The urandom hog fills zram with incompressible data, so lmkd
+  swap-low policy likely dominates - not a clean MGLRU/zram comparison (unverified).
+- Stock comparison not run (user: go on with Phase 7).

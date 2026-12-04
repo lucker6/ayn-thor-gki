@@ -42,3 +42,13 @@ Tool: `scripts/check_module_crcs.py` (imports of all stock modules vs. kernel `v
 - Stock BTF saved as `stock_vmlinux.btf` (local only, gitignored).
 - LineageOS `android_kernel_ayn_qcs8550` (5.15.223) does NOT carry the `mmc_host` change
   (it rebuilds all modules) -> not usable as source for stock-module compatibility.
+
+## Reproducing the AYN KMI deviations (CI, 2026-12-04)
+- Run 47289168985 (ACK android13-5.15 @ bd343994e82a, Clang r450784e, compat `mmc`):
+  CRC gate failed on exactly the 11 wakeup symbols -> `struct mmc_host` fix confirmed
+  (all 33 mmc/sdhci CRCs match stock).
+- `scripts/find_wakeup_crc.py` (~2000 variants): adding a GPIO header to
+  `drivers/base/power/wakeup.c` reproduces all 11 stock CRCs. Every full match
+  (`linux/gpio.h`, `linux/of_gpio.h`, `linux/gpio/driver.h`, …) pulls in
+  `struct gpio_chip`; AYN most likely added `#include <linux/gpio.h>`.
+- Build resources: `ld.lld` peaks at ~14.7 GB RSS during the vmlinux ThinLTO link.

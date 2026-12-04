@@ -8,6 +8,10 @@ on:
         default: "android13-5.15"
         type: choice
         options: [android13-5.15, android13-5.15-lts]
+      ack_commit:
+        description: "Pinned ACK commit (full SHA, must be on kernel_branch)"
+        default: "bd343994e82abd6ccf58c7e99fcdd806f4927f0c"
+        type: string
       clang_version:
         description: "AOSP Clang (r450784e = ACK default Clang 14.0.7)"
         default: "r450784e"
@@ -32,7 +36,7 @@ on:
         type: boolean
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.clang_version }}-${{ inputs.ack_commit }}
   cancel-in-progress: false
 
 permissions:
@@ -80,8 +84,15 @@ jobs:
 
       - name: Clone ACK
         run: |
-          git clone --depth=1 --branch "${{ inputs.kernel_branch }}" \
-            https://android.googlesource.com/kernel/common "$KSRC"
+          echo "${{ inputs.ack_commit }}" | grep -qE '^[0-9a-f]{40}$' || { echo "ack_commit must be a full SHA"; exit 1; }
+          git init -q "$KSRC"
+          git -C "$KSRC" fetch -q --depth=1 https://android.googlesource.com/kernel/common "${{ inputs.ack_commit }}"
+          git -C "$KSRC" checkout -q FETCH_HEAD
+          test "$(git -C "$KSRC" rev-parse HEAD)" = "${{ inputs.ack_commit }}"
+          # the pinned commit must belong to the selected branch
+          git -C "$KSRC" fetch -q --shallow-since="$(git -C "$KSRC" log -1 --format=%cI HEAD)" \
+            https://android.googlesource.com/kernel/common "refs/heads/${{ inputs.kernel_branch }}:refs/remotes/ack/branch"
+          git -C "$KSRC" merge-base --is-ancestor HEAD ack/branch || { echo "ack_commit not on ${{ inputs.kernel_branch }}"; exit 1; }
           git -C "$KSRC" log -1 --format='ACK HEAD: %H %s'
           echo "ACK_SHA=$(git -C "$KSRC" rev-parse --short=12 HEAD)" >> "$GITHUB_ENV"
           grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL) =' "$KSRC/Makefile"

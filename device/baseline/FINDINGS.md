@@ -398,3 +398,46 @@ itself, so it does not need the stock KMI; it is not a copy of the AYN stock ker
   chain detection; the code shows less. None of it is portable: it lives in sched-walt.ko
   (vendor_dlkm, off limits) and needs the 6.1/6.6 vendor hooks. WALT sysctls are driven by the
   vendor perfservice at runtime, so tuner overrides would be overwritten and are unmeasured.
+
+## Review of remaining options (2026-12-05, cross-checked with a second AI agent)
+Every claim was checked read-only on the device or in source. Result: v1.2.0 exhausts the
+KMI-safe boot-only scope; no remaining option with >= 5 % end-to-end gain was found.
+
+Kernel (boot only):
+- Cortex-A715 erratum 2645198 (torvalds 5db568e748f6, all revisions): missing in ACK lts
+  f8168587 and in the AYN stock config; CPUs 3-4 are 0xd4d r1p0; a KMI-neutral cpucap slot
+  (ANDROID_RESERVED_4) exists. Not adopted: it only corrupts ESR/FAR on the next instruction
+  permission fault after an X->NX change (JIT self-modifying-code detection removes write, not
+  exec), while the workaround makes every mprotect() on executable user mappings a
+  break-before-make + TLB flush on all cores. Revisit only on a reproducible crash with a wrong
+  si_addr.
+- xpad: CONFIG_JOYSTICK_XPAD=y, XPAD_FF off (as stock). ID backports / XPAD_FF only if a
+  specific dock controller is not recognised or lacks rumble.
+- CI: an LLD ThinLTO cache (--thinlto-cache-dir) and a cached ACK source would only shorten CI
+  time (other repo: 14 min cold vs. ~17 min here); optional.
+- Memory: under Winlator/Skyrim MemAvailable stayed ~1.95 GiB, PSI ~0, zram < 180 MiB, so
+  zram writeback / kcompressd-type RFCs cannot give a measurable gain.
+- WALT / vendor perf HAL: /vendor/etc/perf/powerhint.xml lowers upmigrate under hints
+  (comments list 50/85, 40/85); 95/95 at idle is intended.
+
+Whole system (theoretical, all partitions open):
+- Thermal: kernel trips (dt) gpuss-0 95/115 C, cpu-1-0 108/110/115 C, xo-therm 78/80 C;
+  all cooling devices at 0 when checked. The only possible >= 5 % lever is sustained
+  performance, and only if a 20-minute load log shows throttling. Not measured yet.
+- thermal-engine: /vendor/bin/thermal-engine-v2 is installed but its service in
+  /vendor/etc/init/init_thermal-engine-v2.rc is commented out by AYN; /vendor/etc/
+  thermal-engine.conf is empty. Its profiles would only add throttling: normal starts CPU/GPU
+  mitigation at 48 C, high at 75 C, plus a battery monitor (charge current steps from 53 C,
+  big cores 1.77 GHz + GPU 414 MHz at 60 C). Enabling it costs performance; only useful for
+  lower temperatures or battery protection while charging.
+- GPU: frequency table ends at 680 MHz. The claim that higher clocks are blocked by
+  TrustZone/AOP is unverified.
+- A newer system-wide Adreno userspace driver would only matter for native Android games
+  (emulators pick Turnip/AdrenoTools per app); high compatibility risk with kgsl and
+  Android 13 SurfaceFlinger/gralloc.
+- Rated as no gain: rebuilding vendor_dlkm with Full LTO/PGO, a 6.6+ kernel for mTHP (THP
+  already measured without gain; loses AYN dual-screen/fan features), debloating GMS or
+  `cmd package compile -m speed` (RAM not scarce, emulator hot paths are native/JIT), a
+  serdev gamepad driver, and patching pservice's 4 GiB /data/swap.img rewrite per boot
+  (priority 0 vs. zram 32758, practically unused; wear only).
+- Small practical lever without changes: turn off the second screen while gaming (unmeasured).

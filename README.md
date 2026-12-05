@@ -35,8 +35,10 @@ emulation (Winlator, DroidDeck, console emulators) and game streaming.
 All numbers were measured on the Thor (`device/baseline/FINDINGS.md`). Measured and **not**
 adopted because they brought nothing measurable: other zstd levels, I/O scheduler
 (bfq/mq-deadline/none within 3 %), transparent huge pages in Skyrim/Winlator, Wi-Fi
-low-latency mode, LZ4 v1.11.1 (decompression is only ~17 % of a zram swap-in, so its faster
-decoder disappears in the noise).
+low-latency mode. LZ4 v1.11.1 is included since v1.2.0 but gives no measurable gain
+(decompression is only ~17 % of a zram swap-in). A review of the remaining options (A715
+erratum workaround, thermal-engine, vendor modules, newer kernels, system tweaks) found
+nothing with a measurable gain; details in FINDINGS.md.
 
 **Best zram combination** (all 5 available algorithms and their pairings, 6 workload models):
 `lzo-rle` + zstd recompression. `lzo` = `lzo-rle`; `lz4` reads fresh pages 5–10 % faster but

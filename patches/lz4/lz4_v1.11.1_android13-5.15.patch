@@ -12,6 +12,19 @@ index afe014a52..fa11728e5 100644
  #endif
  
  	cc->private = f2fs_kvmalloc(F2FS_I_SB(cc->inode), size, GFP_NOFS);
+diff --git a/fs/pstore/platform.c b/fs/pstore/platform.c
+index 3fc4739f8..259be9c19 100644
+--- a/fs/pstore/platform.c
++++ b/fs/pstore/platform.c
+@@ -205,7 +205,7 @@ static int zbufsize_lzo(size_t size)
+ #if IS_ENABLED(CONFIG_PSTORE_LZ4_COMPRESS) || IS_ENABLED(CONFIG_PSTORE_LZ4HC_COMPRESS)
+ static int zbufsize_lz4(size_t size)
+ {
+-	return LZ4_compressBound(size);
++	return LZ4_COMPRESSBOUND(size);
+ }
+ #endif
+ 
 diff --git a/include/linux/lz4.h b/include/linux/lz4.h
 index b16e15b95..99063d982 100644
 --- a/include/linux/lz4.h
@@ -2353,10 +2366,10 @@ index fd1728d94..5d68a6f59 100644
  MODULE_DESCRIPTION("LZ4 decompressor");
 diff --git a/lib/lz4/lz4_deps.h b/lib/lz4/lz4_deps.h
 new file mode 100644
-index 000000000..baa9a75fd
+index 000000000..dc5112a14
 --- /dev/null
 +++ b/lib/lz4/lz4_deps.h
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,126 @@
 +/* SPDX-License-Identifier: GPL-2.0-only OR BSD-2-Clause */
 +/*
 + * Copyright (c) 2026 Samsung Electronics Co., Ltd.
@@ -2364,10 +2377,9 @@ index 000000000..baa9a75fd
 + *
 + * Build environment for the vendored upstream LZ4 sources.
 + *
-+ * upstream/ is LZ4 v1.11.1, plus two lz4hc changes from upstream pull
-+ * requests #2216 and #2217, not yet merged.  Replace it with a later
-+ * release rather than patch it further.  The three entry point files
-+ * include this header first.
++ * upstream/ is LZ4 v1.11.1, unmodified.  Replace it with a later release
++ * rather than patch it.  The three entry point files include this header
++ * first.
 + */
 +
 +#ifndef __LZ4_DEPS_H__
@@ -2403,12 +2415,6 @@ index 000000000..baa9a75fd
 +#define LZ4_USER_MEMORY_FUNCTIONS
 +#define LZ4_HEAPMODE 1
 +#define LZ4HC_HEAPMODE 1
-+
-+/* Pattern analysis only helps lz4hc levels 9 and up on long runs of one
-+ * byte, and its code slows the match search of every level.  zram stores
-+ * pages of a single value without compressing them, so leave it out.
-+ */
-+#define LZ4HC_PATTERN_ANALYSIS 0
 +
 +/* Failing stubs; nothing in the kernel reaches these. */
 +static void *LZ4_malloc(size_t s) { return NULL; }
@@ -7468,10 +7474,10 @@ index 000000000..e69ae5627
 +#endif
 diff --git a/lib/lz4/upstream/lz4hc.c b/lib/lz4/upstream/lz4hc.c
 new file mode 100644
-index 000000000..e8557ead3
+index 000000000..b394c3961
 --- /dev/null
 +++ b/lib/lz4/upstream/lz4hc.c
-@@ -0,0 +1,2356 @@
+@@ -0,0 +1,2310 @@
 +/*
 +    LZ4 HC - High Compression Mode of LZ4
 +    Copyright (c) Yann Collet. All rights reserved.
@@ -7528,21 +7534,6 @@ index 000000000..e8557ead3
 +#  endif
 +#endif
 +
-+/*! LZ4HC_PATTERN_ANALYSIS :
-+ *  Select whether levels 9+ look for runs of a repeated byte, to jump over
-+ *  them instead of following the chain through them (1:default).
-+ *  It speeds up inputs with long runs a lot. Its code sits in the match
-+ *  search of levels 3 and up though : at 0, it isn't compiled, the lower
-+ *  levels compress up to 8% faster and levels 9-10 6-29% faster on
-+ *  binaries and text (gcc 15 and clang 21, x86-64), while inputs with long
-+ *  runs compress up to 22 times slower at levels 9-12 and up to 7% larger,
-+ *  and level 12 compresses text up to 18% slower.
-+ *  Levels 1-8 produce the same output either way.
-+**/
-+#ifndef LZ4HC_PATTERN_ANALYSIS
-+#  define LZ4HC_PATTERN_ANALYSIS 1
-+#endif
-+
 +
 +/*===    Dependency    ===*/
 +#define LZ4_HC_STATIC_LINKING_ONLY
@@ -7564,9 +7555,7 @@ index 000000000..e8557ead3
 +
 +
 +/*===   Enums   ===*/
-+/* noExtDictHc : no dictCtx, and no external dictionary either (lowLimit == dictLimit) :
-+ * every candidate is within the prefix, so the match search leaves out the external dictionary code. */
-+typedef enum { noDictCtx, usingDictCtxHc, noExtDictHc } dictCtx_directive;
++typedef enum { noDictCtx, usingDictCtxHc } dictCtx_directive;
 +
 +
 +/*===   Constants   ===*/
@@ -8576,19 +8565,15 @@ index 000000000..e8557ead3
 +                ipIndex, matchIndex, lowestMatchIndex);
 +
 +    /* Candidates only replace the current match if strictly longer,
-+     * so stopping once @longest reaches @maxLength doesn't change the result.
-+     * Without a dictionary, the same test on pointers keeps one variable less
-+     * live in the hash chain search. */
-+    while ((matchIndex>=lowestMatchIndex) && (nbAttempts>0)
-+        && (dict == noExtDictHc ? iLowLimit + longest < iHighLimit : longest < maxLength)) {
++     * so stopping once @longest reaches @maxLength doesn't change the result. */
++    while ((matchIndex>=lowestMatchIndex) && (nbAttempts>0) && (longest<maxLength)) {
 +        int matchLength=0;
 +        nbAttempts--;
 +        assert(matchIndex < ipIndex);
-+        assert(dict != noExtDictHc || matchIndex >= prefixIdx);
 +        if (favorDecSpeed && (ipIndex - matchIndex < 8)) {
 +            /* do nothing:
 +             * favorDecSpeed intentionally skips matches with offset < 8 */
-+        } else if (dict == noExtDictHc || matchIndex >= prefixIdx) {   /* within current Prefix */
++        } else if (matchIndex >= prefixIdx) {   /* within current Prefix */
 +            const BYTE* const matchPtr = prefixPtr + (matchIndex - prefixIdx);
 +            assert(matchPtr < ip);
 +            assert(longest >= 1);
@@ -8604,7 +8589,7 @@ index 000000000..e8557ead3
 +                        DEBUGLOG(7, "Found match of len=%i within prefix, offset=%i, back=%i", longest, offset, -back);
 +                        HEX_CMP(7, ip + back, ip + back - offset, (size_t)matchLength);
 +            }   }   }
-+        } else if (dict != noExtDictHc) {   /* lowestMatchIndex <= matchIndex < dictLimit : within Ext Dict */
++        } else {   /* lowestMatchIndex <= matchIndex < dictLimit : within Ext Dict */
 +            const BYTE* const matchPtr = dictStart + (matchIndex - dictIdx);
 +            assert(matchIndex >= dictIdx);
 +            if ( likely(matchIndex <= prefixIdx - 4)
@@ -8635,7 +8620,7 @@ index 000000000..e8557ead3
 +        }   }
 +
 +        {   U32 const distNextMatch = DELTANEXTU16(chainTable, matchIndex);
-+            if (LZ4HC_PATTERN_ANALYSIS && patternAnalysis && distNextMatch==1 && matchChainPos==0) {
++            if (patternAnalysis && distNextMatch==1 && matchChainPos==0) {
 +                U32 const matchCandidateIdx = matchIndex-1;
 +                size_t forwardPatternLength, backLength;
 +                /* may be a repeated pattern */
@@ -8935,26 +8920,6 @@ index 000000000..e8557ead3
 +}
 +
 +
-+/* The hash chain compressor, once without an external dictionary and once for the
-+ * other cases, each out of line : inlined into LZ4HC_compress_generic_internal(),
-+ * compilers instantiate it per call site and directive (clang : 2 to 3 times), and
-+ * its search loop's register allocation then varies with the surrounding code. */
-+LZ4_FORCE_NOINLINE int
-+LZ4HC_compress_hashChain_noExtDict(LZ4HC_CCtx_internal* const ctx,
-+    const char* const src, char* const dst, int* const srcSizePtr, int const maxOutputSize,
-+    int const maxNbAttempts, const limitedOutput_directive limit)
-+{
-+    return LZ4HC_compress_hashChain(ctx, src, dst, srcSizePtr, maxOutputSize, maxNbAttempts, limit, noExtDictHc);
-+}
-+
-+LZ4_FORCE_NOINLINE int
-+LZ4HC_compress_hashChain_anyDict(LZ4HC_CCtx_internal* const ctx,
-+    const char* const src, char* const dst, int* const srcSizePtr, int const maxOutputSize,
-+    int const maxNbAttempts, const limitedOutput_directive limit, const dictCtx_directive dict)
-+{
-+    return LZ4HC_compress_hashChain(ctx, src, dst, srcSizePtr, maxOutputSize, maxNbAttempts, limit, dict);
-+}
-+
 +static int LZ4HC_compress_optimal( LZ4HC_CCtx_internal* ctx,
 +    const char* const source, char* dst,
 +    int* srcSizePtr, int dstCapacity,
@@ -8996,12 +8961,7 @@ index 000000000..e8557ead3
 +                                src, dst, srcSizePtr, dstCapacity,
 +                                limit, dict);
 +        } else if (cParam.strat == lz4hc) {
-+            if (dict == noDictCtx && ctx->lowLimit == ctx->dictLimit)
-+                result = LZ4HC_compress_hashChain_noExtDict(ctx,
-+                                src, dst, srcSizePtr, dstCapacity,
-+                                cParam.nbSearches, limit);
-+            else
-+                result = LZ4HC_compress_hashChain_anyDict(ctx,
++            result = LZ4HC_compress_hashChain(ctx,
 +                                src, dst, srcSizePtr, dstCapacity,
 +                                cParam.nbSearches, limit, dict);
 +        } else {

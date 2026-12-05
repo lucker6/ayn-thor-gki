@@ -3,10 +3,11 @@
 #   Michal Wilczynski (Samsung), linux-kernel 2026-12-02, based on linux-next, under review
 #   (marc.info linux-kernel m=179623620026339). RFC v1 2026-09-25 acked in principle by
 #   Eric Biggers; zram maintainer reviewing v3.
-# Used: patches 01 02 03 06 07 09 10 11 12 16 17 18 (lib/lz4, include/linux/lz4.h,
+# Used: patches 01 02 03 06 07 09 10 11 12 (lib/lz4, include/linux/lz4.h,
 #   lib/decompress_unlz4.c only). Not used: 04/13 (zram backend_lz4*, not in 5.15 - zram uses
 #   crypto/lz4), 05 (f2fs, re-done below), 08 (32-bit/x86 boot decompressors), 14 (KUnit),
-#   15 (MAINTAINERS). 16-18 carry lz4 PRs #2216/#2217 (lz4hc speed, not merged upstream).
+#   15 (MAINTAINERS), 16-18 (lz4 PRs #2216/#2217 modify upstream lz4hc.c, not merged in lz4;
+#   only lz4hc speed, which zram on the Thor does not use).
 # lib/lz4/upstream/* = lz4/lz4 tag v1.11.1 (aa4647fad575d01a874aaaadcdbe8e6a40e072f5)
 #   verbatim; blob ids in UPSTREAM_BLOBS (checked by scripts/add_lz4.sh).
 # Pre-images of the series (torvalds/linux blobs, verified by git hash-object):

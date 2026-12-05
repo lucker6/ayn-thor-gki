@@ -373,3 +373,9 @@ itself, so it does not need the stock KMI; it is not a copy of the AYN stock ker
   61611481f7b5 added (patches/ntsync/ntsync_mainline_fixes.patch). lz4 build input now on.
 - CI: stage 1 now runs make -k and prints every compile error (new LTS code was never built with
   Clang 24). No RAM boot / flash for this build by user decision.
+- Run 47571369161 (lts 5.15.227): RAM boot 385 modules, modules ready, 0 CFI/Oops/WARNING,
+  NTSync, MGLRU 0x0003, baseband_guard LSM, tuner v0.2.0 (lzo-rle 6G + zstd recomp); Wi-Fi
+  connects (first enable needs > 8 s); charging stops at 80 % by AYN's percent_80_charge_limit
+  (not a kernel issue); zram data integrity lz4 / zstd / lzo-rle+zstd recompression: sha256 of
+  the 522 MiB sample identical. Flashed to boot_a with user approval (sha256 ee5ec34e...);
+  previous boot_a = v1.1.0 release (device/backup/boot_a_v1.1.0.img). swap.img active after boot.

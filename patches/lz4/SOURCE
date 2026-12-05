@@ -1,0 +1,20 @@
+# LZ4 v1.11.1 for android13-5.15 (TEST ONLY, series not merged upstream, 2026-12-05).
+# Series: "[PATCH v3 00/18] lib/lz4: stop forking upstream LZ4, vendor it instead",
+#   Michal Wilczynski (Samsung), linux-kernel 2026-12-02, based on linux-next, under review
+#   (marc.info linux-kernel m=179623620026339). RFC v1 2026-09-25 acked in principle by
+#   Eric Biggers; zram maintainer reviewing v3.
+# Used: patches 01 02 03 06 07 09 10 11 12 16 17 18 (lib/lz4, include/linux/lz4.h,
+#   lib/decompress_unlz4.c only). Not used: 04/13 (zram backend_lz4*, not in 5.15 - zram uses
+#   crypto/lz4), 05 (f2fs, re-done below), 08 (32-bit/x86 boot decompressors), 14 (KUnit),
+#   15 (MAINTAINERS). 16-18 carry lz4 PRs #2216/#2217 (lz4hc speed, not merged upstream).
+# lib/lz4/upstream/* = lz4/lz4 tag v1.11.1 (aa4647fad575d01a874aaaadcdbe8e6a40e072f5)
+#   verbatim; blob ids in UPSTREAM_BLOBS (checked by scripts/add_lz4.sh).
+# Pre-images of the series (torvalds/linux blobs, verified by git hash-object):
+#   lib/decompress_unlz4.c 86e9aaec, include/linux/lz4.h ad6042a7, lib/lz4/lz4_decompress.c 3a2cd9ac,
+#   lib/lz4/Makefile 5b42242a, lib/lz4/lz4_compress.c 2a397bb2, lib/lz4/lz4hc_compress.c 91936dc3,
+#   lib/lz4/lz4defs.h 17277ec1. Their delta to 5.15 is <linux/unaligned.h> (5.15:
+#   <asm/unaligned.h>, adjusted) plus small mainline cleanups superseded by the series.
+# 5.15 adaptations: <asm/unaligned.h>; fs/f2fs/compress.c sizes the lz4hc state with
+#   lz4hc_mem_compress(level) (equivalent of patch 05); fs/pstore uses LZ4_COMPRESSBOUND().
+# KMI: no stock vendor module imports LZ4 symbols (device/baseline/module_crcs.txt);
+#   LZ4_decompress_fast* are removed, stream types become incomplete.

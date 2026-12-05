@@ -56,13 +56,18 @@ on:
         default: "off"
         type: choice
         options: ["off", "on"]
+      lz4:
+        description: "LZ4 v1.11.1 (patch series v3, not merged upstream; patches/lz4): off | on (test)"
+        default: "off"
+        type: choice
+        options: ["off", "on"]
       crc_only:
         description: "Fast mode: compile objects only (no vmlinux link), gate on .symversions CRCs"
         default: false
         type: boolean
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.clang_version }}-${{ inputs.ack_commit }}-${{ inputs.kernelsu }}-${{ inputs.ntsync }}-${{ inputs.mglru }}-${{ inputs.bbg }}-${{ inputs.zstd }}-${{ inputs.zram_recomp }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.clang_version }}-${{ inputs.ack_commit }}-${{ inputs.kernelsu }}-${{ inputs.ntsync }}-${{ inputs.mglru }}-${{ inputs.bbg }}-${{ inputs.zstd }}-${{ inputs.zram_recomp }}-${{ inputs.lz4 }}
   cancel-in-progress: false
 
 permissions:
@@ -182,6 +187,9 @@ jobs:
           if [ "${{ inputs.zstd }}" = on ]; then
             bash scripts/add_zstd.sh "$KSRC" patches/zstd
           fi
+          if [ "${{ inputs.lz4 }}" = on ]; then
+            bash scripts/add_lz4.sh "$KSRC" patches/lz4
+          fi
           if [ "${{ inputs.zram_recomp }}" = on ]; then
             bash scripts/apply_patches.sh "$KSRC" patches/zram
             FRAGS+=(configs/zram.fragment)
@@ -300,7 +308,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: thor-gki-${{ env.ACK_SHA }}-${{ inputs.clang_version }}-${{ inputs.ayn_compat }}-ksu-${{ inputs.kernelsu }}-ntsync-${{ inputs.ntsync }}-mglru-${{ inputs.mglru }}-bbg-${{ inputs.bbg }}-zstd-${{ inputs.zstd }}-zram-${{ inputs.zram_recomp }}
+          name: thor-gki-${{ env.ACK_SHA }}-${{ inputs.clang_version }}-${{ inputs.ayn_compat }}-ksu-${{ inputs.kernelsu }}-ntsync-${{ inputs.ntsync }}-mglru-${{ inputs.mglru }}-bbg-${{ inputs.bbg }}-zstd-${{ inputs.zstd }}-zram-${{ inputs.zram_recomp }}-lz4-${{ inputs.lz4 }}
           path: dist/
           retention-days: 14
 

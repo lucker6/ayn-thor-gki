@@ -1,0 +1,4 @@
+2ab4a114f14143f901899c4bcd8aa18ee9ee866a lib/lz4/upstream/lz4.c
+e69ae5627dcee63f71c0a4e42c4c8c58f337426c lib/lz4/upstream/lz4.h
+b394c3961d35d80a8e89a4b0838ff8eea42adfe6 lib/lz4/upstream/lz4hc.c
+1743673532aee7229a9a1b925f422be69a78bcc1 lib/lz4/upstream/lz4hc.h

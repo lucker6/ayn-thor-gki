@@ -227,6 +227,12 @@ jobs:
           echo "SYMVERS=$KOUT/symversions.symvers" >> "$GITHUB_ENV"
           ccache -s | head -n 12
 
+      - name: Pre-check changed code (make -k, reports all compile errors)
+        if: ${{ !inputs.crc_only }}
+        run: |
+          bash scripts/precheck_changed.sh "$KSRC" "$KOUT" "${{ inputs.ack_commit }}" \
+            -j"$(nproc)" CC="ccache clang"
+
       - name: Build stage 1 - compile (max 50 min)
         if: ${{ !inputs.crc_only }}
         run: |
@@ -261,6 +267,7 @@ jobs:
           name: stage1-diagnostics-${{ github.run_id }}
           path: |
             build1.log
+            precheck.log
             res.log
           retention-days: 7
 

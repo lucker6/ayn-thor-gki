@@ -496,7 +496,7 @@ diff --git a/lib/lz4/Makefile b/lib/lz4/Makefile
 index 5b42242af..5cbbe10be 100644
 --- a/lib/lz4/Makefile
 +++ b/lib/lz4/Makefile
-@@ -1,6 +1,19 @@
+@@ -1,6 +1,21 @@
  # SPDX-License-Identifier: GPL-2.0-only
  ccflags-y += -O3
  
@@ -508,9 +508,11 @@ index 5b42242af..5cbbe10be 100644
 +# files include them.  freestanding/ supplies the ISO C headers upstream
 +# includes that -nostdinc does not provide.
 +ccflags-y += -I $(srctree)/$(src)/freestanding
-+# android13-5.15 builds with -std=gnu89 (gnu11 only since v5.18); upstream LZ4
-+# needs C99 or later.
-+ccflags-y += -std=gnu11
++# android13-5.15 builds with -std=gnu89 and the pre-v5.18 warning set; give lib/lz4
++# the mainline environment the series was written for: gnu11 (v5.18), no
++# -Wdeclaration-after-statement (not in mainline), -Wno-shift-negative-value
++# (added together with gnu11 in v5.18).
++ccflags-y += -std=gnu11 -Wno-declaration-after-statement -Wno-shift-negative-value
 +
 +obj-$(CONFIG_LZ4_COMPRESS)	+= lz4_compress.o
 +obj-$(CONFIG_LZ4HC_COMPRESS)	+= lz4hc_compress.o

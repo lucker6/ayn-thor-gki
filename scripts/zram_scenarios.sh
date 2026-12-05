@@ -5,8 +5,10 @@
 # Sources: real app memory (/data/adb/zbench/sample.bin from zram_bench.sh, keeps its own
 # zero pages), x86/ARM64EC code (Winlator DXVK/Wine DLLs), ARM64 code (/system/lib64),
 # already-compressed assets (worst case, modelled with /dev/urandom).
-# Usage: sh zram_scenarios.sh [rounds]
-ROUNDS=${1:-2}
+# mksh arithmetic is 32-bit: nanosecond differences are computed in awk.
+# Usage: [VARIANTS="lzo-rle,zstd,lzo-rle zstd"] sh zram_scenarios.sh [rounds]
+# VARIANTS: comma-separated, each "primary [recompression]".
+ROUNDS=${1:-2}; VARIANTS=${VARIANTS:-lzo-rle,zstd,lzo-rle zstd}
 S=/data/adb/zbench; APP=$S/sample.bin; SAMPLE=$S/scenario.bin
 [ -s $APP ] || { echo "run zram_bench.sh first (creates $APP)"; exit 1; }
 WINE=/data/data/com.winlator.vanilla/files
@@ -29,7 +31,7 @@ run() {
   if [ -n "$2" ]; then echo "algo=$2" > $Z/recomp_algorithm || return 1; fi
   echo 1G > $Z/disksize
   t0=$(ns); dd if=$SAMPLE of=$D bs=1M 2>/dev/null; sync; t1=$(ns); rc=0
-  if [ -n "$2" ]; then echo all > $Z/idle; r0=$(ns); echo type=idle > $Z/recompress; rc=$(( ($(ns)-r0)/1000000 )); fi
+  if [ -n "$2" ]; then echo all > $Z/idle; r0=$(ns); echo type=idle > $Z/recompress; r1=$(ns); rc=$(awk -v a=$r0 -v b=$r1 'BEGIN{printf "%.0f", (b-a)/1e6}'); fi
   echo 3 > /proc/sys/vm/drop_caches
   t2=$(ns); dd if=$D of=/dev/null bs=1M count=$MB 2>/dev/null; t3=$(ns)
   awk -v a="$1${2:++$2}" -v t0=$t0 -v t1=$t1 -v t2=$t2 -v t3=$t3 -v rc=$rc -v ram=$RAM_KB -v zs=$ZSIZE_GIB '{
@@ -42,9 +44,11 @@ scenario() { # name, then pairs "MiB source[:skip]"
   for p in "$@"; do set -- $p; src=${2%%:*}; sk=; [ "$src" != "$2" ] && sk=${2#*:}; add $1 $src $sk; done
   MB=$(( $(stat -c %s $SAMPLE) / 1048576 ))
   echo "$name (${MB} MiB)"
-  for v in "lzo-rle" "zstd" "lzo-rle zstd"; do
-    i=1; while [ $i -le "$ROUNDS" ]; do run $v; i=$((i+1)); done
+  oifs=$IFS; IFS=,
+  for v in $VARIANTS; do
+    IFS=$oifs; i=1; while [ $i -le "$ROUNDS" ]; do run $v; i=$((i+1)); done
   done
+  IFS=$oifs
 }
 echo "kernel $(uname -r)"
 scenario "A PC game in Winlator/DroidDeck (Wine+FEX, DXVK)" "256 app:0" "128 x86" "128 packed"

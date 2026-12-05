@@ -4,6 +4,7 @@
 # under the same UID), then measures lzo-rle, zstd and lzo-rle + zstd recompression on a
 # temporary zram device. Ratios count zero/same-filled pages like the live zram does.
 # The sample holds private app memory: it stays on the device and is deleted at the end.
+# mksh arithmetic is 32-bit: nanosecond differences are computed in awk.
 # Usage: sh zram_workload.sh <package> [rounds]
 PKG=${1:?package}; ROUNDS=${2:-3}
 RAM_KB=$(awk '/^MemTotal:/{print $2}' /proc/meminfo)
@@ -31,7 +32,7 @@ run() { # $1 = primary algorithm, $2 = recompression algorithm or empty
   if [ -n "$2" ]; then echo "algo=$2" > $Z/recomp_algorithm || return 1; fi
   echo 1G > $Z/disksize
   t0=$(ns); dd if=$SAMPLE of=$D bs=1M 2>/dev/null; sync; t1=$(ns); rc=0
-  if [ -n "$2" ]; then echo all > $Z/idle; r0=$(ns); echo type=idle > $Z/recompress; rc=$(( ($(ns)-r0)/1000000 )); fi
+  if [ -n "$2" ]; then echo all > $Z/idle; r0=$(ns); echo type=idle > $Z/recompress; r1=$(ns); rc=$(awk -v a=$r0 -v b=$r1 'BEGIN{printf "%.0f", (b-a)/1e6}'); fi
   echo 3 > /proc/sys/vm/drop_caches
   t2=$(ns); dd if=$D of=/dev/null bs=1M count=$MB 2>/dev/null; t3=$(ns)
   awk -v a="$1${2:++$2}" -v t0=$t0 -v t1=$t1 -v t2=$t2 -v t3=$t3 -v rc=$rc -v ram=$RAM_KB -v zs=$ZSIZE_GIB '{

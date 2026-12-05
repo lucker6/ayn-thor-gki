@@ -322,3 +322,18 @@ itself, so it does not need the stock KMI; it is not a copy of the AYN stock ker
   lzo-rle 6G + recomp zstd, mem_limit 3.5 GiB. AYN's pservice recreates /data/swap.img (4 GiB,
   prio 0) ~30 s after boot_completed (swapoff, rm, dd, mkswap, swapon) - not a regression.
 - Release v1.1.0 (boot.img, Image, thor-tuner-v0.2.0.zip, SHA256SUMS).
+
+## zram algorithm matrix (2026-12-05, v1.1.0 kernel)
+- scripts/zram_scenarios.sh, 6 scenarios x 10 variants x 2 rounds. Available in the kernel and
+  in zram: lzo, lzo-rle, lz4, zstd, deflate (lz4hc and 842 are not built). lib/lzo in mainline
+  has only safety fixes since 5.15 (2025: compression overrun fix, unlikely hints); upstream
+  LZO is still 2.10 (2017): there is no newer/faster lzo-rle.
+- lzo = lzo-rle (zero pages are handled by zram itself). lz4: same write, ~5-10 % faster read,
+  1-7 % worse ratio. zstd: +7-40 % ratio, ~1.5x read, ~1.6x write. deflate: <= 1 % better
+  ratio than zstd, 4-8x slower write, 1.6x slower read than zstd -> useless, also as recomp.
+- Recompression: lzo-rle+zstd and lz4+zstd reach the zstd ratio with lzo-rle/lz4 write speed;
+  lzo-rle+zstd writes ~0.1 s faster per 512 MiB. Best combination: lzo-rle + zstd (v1.1.0).
+- Recompression times > 2.1 s were printed negative (mksh 32-bit arithmetic, fixed: computed
+  in awk); deflate recompression takes ~2.8-3.2 s per 512 MiB vs ~0.8-1.0 s for zstd.
+- Live, tuner v0.2.0 after boot: recompress run 1 marks idle (144 -> 144 MiB), run 2
+  139 -> 112 MiB (-19 %), no kernel errors.

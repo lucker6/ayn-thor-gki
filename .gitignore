@@ -16,3 +16,4 @@ __pycache__/
 device/baseline/mounts.txt
 builds/
 device/bench/*.txt
+GEMINI_PROMPT.md

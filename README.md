@@ -4,7 +4,7 @@ KMI-safe GKI 2.0 kernel (`android13-5.15`, KMI generation 8) for the **AYN Thor*
 (Snapdragon 8 Gen 2 / SM8550 `kalama`) running **stock Android 13**, tuned for gaming,
 emulation (Winlator, DroidDeck, console emulators) and game streaming.
 
-> Status: v1.0.0 – in daily use on the author's Thor (stock Android 13, slot a).
+> Status: v1.1.0 – in daily use on the author's Thor (stock Android 13, slot a).
 
 ## What is in it
 - ACK `android13-5.15` (5.15.223), built with AOSP Clang 24.0.1 (r639965), ThinLTO
@@ -14,9 +14,11 @@ emulation (Winlator, DroidDeck, console emulators) and game streaming.
 - NTSync (`/dev/ntsync`) for Wine/Proton (remove `WINEESYNC` from the Winlator container env)
 - MGLRU enabled by default
 - Baseband-guard LSM (blocks writes to firmware/modem partitions from root shells)
-- `thor-tuner` KernelSU module: `vm.max_map_count=2147483642`, optional zram algorithm,
-  size and RAM cap (`/data/adb/thor-tuner.conf`); everything else was measured and gave no
-  gain (FINDINGS.md)
+- zstd 1.5.7 (backport from Linux 6.15) and the android15-6.6 zram driver with recompression
+  (zram/zsmalloc built in)
+- `thor-tuner` KernelSU module (v0.2.0): `vm.max_map_count=2147483642`, zram `lzo-rle` with
+  zstd recompression of idle pages, optional zram size and RAM cap
+  (`/data/adb/thor-tuner.conf`); everything else was measured and gave no gain (FINDINGS.md)
 
 ## What the improvements do, in practice
 | Area | Improvement | What you notice |
@@ -34,16 +36,31 @@ adopted because they brought nothing measurable: other zstd levels, I/O schedule
 (bfq/mq-deadline/none within 3 %), transparent huge pages in Skyrim/Winlator, Wi-Fi
 low-latency mode.
 
-## In development (build options, not yet in a release)
-`build.yml` inputs, all `off` by default; every build passes the CRC and config gates.
-| Input | Content | Status |
-|---|---|---|
-| `zstd` | zstd 1.5.7 library from Linux v6.15, plus `zstd.level`/`page_hint` parameters | RAM-boot tested, benchmarked |
-| `zram_recomp` | zram driver from android15-6.6 (multi-compression, recompression), zram/zsmalloc built in, synchronous swap path kept | RAM-boot tested, benchmarked |
-| `lz4` | LZ4 v1.11.1 (was 1.8.3/1.7.3), from the lib/lz4 v3 patch series that is still under upstream review | tested: works, data intact, but no measurable gain on the Thor - stays off |
+## Usable memory by workload (model, measured on the Thor)
+512 MiB samples mixed from real data on the device (app memory, Wine/x86 and ARM64 code,
+already-compressed data as worst case); `scripts/zram_scenarios.sh`. RAM 7.0 GiB + full zram:
 
-`thor-tuner` v0.2.0 (draft) adds `ZRAM_RECOMP_ALGORITHM` and `ZRAM_RECOMP_INTERVAL` for the
-recompression mode.
+| Workload (assumed mix) | Stock: lzo-rle 4G | lzo-rle 6G | zstd 6G | v1.1.0: lzo-rle + zstd recompression 6G |
+|---|---|---|---|---|
+| PC game in Winlator/DroidDeck | 9.2 GiB | 10.3 GiB | 10.6 GiB | 10.3 → 10.6 GiB |
+| Switch game in Eden | 8.5 GiB | 9.1 GiB* | 9.4 GiB* | 9.1 → 9.4 GiB* |
+| PS2/3DS/RetroArch | 9.9 GiB | 11.3 GiB | 11.6 GiB | 11.3 → 11.6 GiB |
+| Android game | 9.0 GiB | 9.9 GiB | 10.2 GiB | 9.9 → 10.2 GiB |
+| Background apps (2nd screen) | 10.5 GiB | 12.2 GiB | 12.4 GiB | 12.2 → 12.4 GiB |
+
+\* zram reaches its RAM cap (50 % = 3.5 GiB) first. "→": after 5 min unused. Swap-in of
+recompressed pages is as slow as zstd (Winlator sample: lzo-rle 391 ms, mix 518 ms,
+zstd 684 ms per 512 MiB); swap-out stays as fast as lzo-rle. GPU textures (kgsl) are never
+swapped and are not part of these numbers. Most of the gain comes from 6G instead of 4G
+(`ZRAM_SIZE=6G`).
+
+## Build options
+`build.yml` inputs; every build passes the CRC and config gates.
+| Input | Content | Default |
+|---|---|---|
+| `zstd` | zstd 1.5.7 library from Linux v6.15, plus `zstd.level`/`page_hint` parameters | on (v1.1.0) |
+| `zram_recomp` | zram driver from android15-6.6 (multi-compression, recompression), zram/zsmalloc built in, synchronous swap path kept | on (v1.1.0) |
+| `lz4` | LZ4 v1.11.1 (was 1.8.3/1.7.3), from the lib/lz4 v3 patch series that is still under upstream review | off: works, data intact, but no measurable gain on the Thor |
 
 ## Install (unlocked bootloader, stock Android 13 only)
 1. Back up your own stock `boot` of the active slot first (keep it on your PC).

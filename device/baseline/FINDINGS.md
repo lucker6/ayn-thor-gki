@@ -307,3 +307,18 @@ itself, so it does not need the stock KMI; it is not a copy of the AYN stock ker
   (OnePlus NMS kernels) without published measurements.
 - Our zram (android15-6.6 driver) uses per-CPU local_lock streams, so it is not affected by the
   stream-mutex UI-jank regression reported for 6.15+ zram (RFC 2026-08).
+
+## zram workload model and v1.1.0 (2026-12-05)
+- scripts/zram_scenarios.sh: 512 MiB samples mixed from real app memory (sample.bin), Winlator
+  DXVK/Wine DLLs (x86/ARM64EC code), /system/lib64 (ARM64 code) and /dev/urandom (already
+  compressed data, worst case); mixes are assumptions. Ratios (lzo-rle / zstd): Winlator 2.2/2.4,
+  Switch 1.6/1.7, retro 3.6/4.2, Android game 1.9/2.1, background apps 7.4/10.5, worst case
+  1.1/1.1. Mix (lzo-rle + zstd recomp) reaches the zstd ratio; swap-in of recompressed pages
+  as zstd (Winlator: lzo-rle 391 ms, mix 518 ms, zstd 684 ms per 512 MiB). Usable memory with
+  RAM 7.0 GiB: stock 8.5-10.5 GiB, v1.1.0 + 6G zram 9.1-12.4 GiB; most of the gain is 6G vs 4G.
+- Run 47559176841 (commit b6e5ebd, zstd+zram_recomp on, lz4 off): gates PASS, RAM boot 385
+  modules, 0 errors; flashed to boot_a (user approval), boot.img sha256 acb9ca2a...
+  v1.0.0 boot_a saved as device/backup/boot_a_v1.0.0.img (c2ec48a9...). Tuner v0.2.0 live:
+  lzo-rle 6G + recomp zstd, mem_limit 3.5 GiB. AYN's pservice recreates /data/swap.img (4 GiB,
+  prio 0) ~30 s after boot_completed (swapoff, rm, dd, mkswap, swapon) - not a regression.
+- Release v1.1.0 (boot.img, Image, thor-tuner-v0.2.0.zip, SHA256SUMS).

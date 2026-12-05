@@ -1,1 +1,2 @@
 b93f7c24b3460d0081ddde372786a4f1c1ce09984a2242b0c3a9b26d0758e070  zstd_5.15_compat.patch
+e358950f9708de90e28fbbe5f6e1d7307e557b2be8812236bc5d40f99befe516  zstd_crypto_level_param.patch

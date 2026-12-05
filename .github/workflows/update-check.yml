@@ -28,13 +28,29 @@ jobs:
           ack_pin=$(grep -A3 'ack_commit:' "$W" | sed -n 's/.*default: "\(.*\)"/\1/p' | head -1)
           ksu_pin=$(sed -n 's/.*add_kernelsu\.sh.*# \(v[0-9.]*\).*/\1/p' "$W" | head -1)
           bbg_pin=$(sed -n 's/.*add_bbg\.sh "\$KSRC" \([0-9a-f]\{40\}\).*/\1/p' "$W" | head -1)
-          for v in branch ack_pin ksu_pin bbg_pin; do
+          zstd_pin=$(sed -n '1s/^# zstd \([0-9.]*\) for .*/\1/p' patches/zstd/SOURCE)
+          ntsync_ref=$(sed -n 's/^# commit: *\([0-9a-f]\{40\}\).*/\1/p' patches/ntsync/SOURCE)
+          lz4_pin=$(sed -n 's/.*lz4 tag \(v[0-9.]*\).*/\1/p' patches/lz4/SOURCE | head -1)
+          for v in branch ack_pin ksu_pin bbg_pin zstd_pin ntsync_ref lz4_pin; do
             [ -n "${!v}" ] || { echo "could not parse $v from $W"; exit 1; }
           done
           ack_head=$(git ls-remote https://android.googlesource.com/kernel/common "refs/heads/$branch" | cut -f1)
           ksu_latest=$(gh api repos/KernelSU-Next/KernelSU-Next/releases/latest --jq .tag_name)
           bbg_head=$(git ls-remote https://github.com/vc-teahouse/Baseband-guard HEAD | cut -f1)
-          for v in ack_head ksu_latest bbg_head; do
+          # zstd version imported in mainline
+          zstd_ml=$(gh api -H "Accept: application/vnd.github.raw" repos/torvalds/linux/contents/include/linux/zstd_lib.h \
+            | awk '/define ZSTD_VERSION_(MAJOR|MINOR|RELEASE)/{v=v (v?".":"") $3} END{print v}')
+          # NTSync patches: blob ids at the pinned commit vs. the default branch
+          ntsync_blobs() { for f in ntsync_base.patch ntsync_compat_android13-5.15.patch; do
+            gh api "repos/WildKernels/kernel_patches/contents/common/ntsync/$f$1" --jq .sha | cut -c1-12; done | paste -sd+; }
+          ntsync_pin=$(ntsync_blobs "?ref=$ntsync_ref"); ntsync_head=$(ntsync_blobs "")
+          # lib/lz4 v3 series merged into mainline? (it adds lib/lz4/upstream/)
+          if out=$(gh api repos/torvalds/linux/contents/lib/lz4/upstream 2>&1 >/dev/null); then
+            lz4_series="in mainline"
+          elif echo "$out" | grep -q "HTTP 404"; then lz4_series="not in mainline"
+          else echo "lz4 series query failed: $out"; exit 1; fi
+          lz4_latest=$(gh api repos/lz4/lz4/releases/latest --jq .tag_name)
+          for v in ack_head ksu_latest bbg_head zstd_ml ntsync_pin ntsync_head lz4_latest; do
             [ -n "${!v}" ] || { echo "upstream query for $v failed"; exit 1; }
           done
           {
@@ -44,6 +60,10 @@ jobs:
             row "ACK $branch" "$ack_pin" "$ack_head"
             row "KernelSU-Next" "$ksu_pin" "$ksu_latest"
             row "Baseband-guard" "$bbg_pin" "$bbg_head"
+            row "zstd (mainline import)" "$zstd_pin" "$zstd_ml"
+            row "NTSync patches (WildKernels blobs)" "$ntsync_pin" "$ntsync_head"
+            row "lib/lz4 v3 series (build input lz4, off)" "not in mainline" "$lz4_series"
+            row "LZ4 release" "$lz4_pin" "$lz4_latest"
           } > report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
           if grep -q '\*\*update\*\*' report.md; then echo "updates=yes" >> "$GITHUB_OUTPUT"; else echo "updates=no" >> "$GITHUB_OUTPUT"; fi

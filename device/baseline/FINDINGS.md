@@ -337,3 +337,7 @@ itself, so it does not need the stock KMI; it is not a copy of the AYN stock ker
   in awk); deflate recompression takes ~2.8-3.2 s per 512 MiB vs ~0.8-1.0 s for zstd.
 - Live, tuner v0.2.0 after boot: recompress run 1 marks idle (144 -> 144 MiB), run 2
   139 -> 112 MiB (-19 %), no kernel errors.
+- Same matrix on the LZ4 v1.11.1 test kernel (run 47557369827, RAM boot), lzo-rle, lz4,
+  lzo-rle+zstd, lz4+zstd: lz4 ratio identical to LZ4 1.8.3, lz4 read vs lzo-rle -2..-12 % (one
+  scenario +11 %), the old LZ4 gave -4..-14 % in the v1.1.0 matrix -> same within noise.
+  lz4+zstd vs lzo-rle+zstd: same ratio, no consistent speed difference. lzo-rle + zstd stays.

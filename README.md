@@ -40,7 +40,7 @@ low-latency mode.
 |---|---|---|
 | `zstd` | zstd 1.5.7 library from Linux v6.15, plus `zstd.level`/`page_hint` parameters | RAM-boot tested, benchmarked |
 | `zram_recomp` | zram driver from android15-6.6 (multi-compression, recompression), zram/zsmalloc built in, synchronous swap path kept | RAM-boot tested, benchmarked |
-| `lz4` | LZ4 v1.11.1 (was 1.8.3/1.7.3), from the lib/lz4 v3 patch series that is still under upstream review; upstream reports 13-27 % faster 4K decompression | **experimental**, being measured |
+| `lz4` | LZ4 v1.11.1 (was 1.8.3/1.7.3), from the lib/lz4 v3 patch series that is still under upstream review | tested: works, data intact, but no measurable gain on the Thor - stays off |
 
 `thor-tuner` v0.2.0 (draft) adds `ZRAM_RECOMP_ALGORITHM` and `ZRAM_RECOMP_INTERVAL` for the
 recompression mode.

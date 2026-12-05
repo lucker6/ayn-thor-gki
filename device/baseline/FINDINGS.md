@@ -205,3 +205,18 @@ Decision: default Clang 24.0.1 (r639965), fallback 23.0.1 (r614150).
   261 ms; 3 GB hog: 0/14 kept. The urandom hog fills zram with incompressible data, so lmkd
   swap-low policy likely dominates - not a clean MGLRU/zram comparison (unverified).
 - Stock comparison not run (user: go on with Phase 7).
+
+## Comparison with the LineageOS AYN 5.15 tree (2026-12-05)
+Source: LineageOS/android_kernel_ayn_qcs8550 (branch lineage-24.0, 5.15.223, head 5646ff2f4a18) and
+LineageOS/android_kernel_ayn_qcs8550-devicetrees (lineage-24.0). LineageOS builds all vendor modules
+itself, so it does not need the stock KMI; it is not a copy of the AYN stock kernel.
+- `struct mmc_host.cd_debounce_delay_ms`: not present in LineageOS -> AYN stock-only change; our
+  compat field is still required for the stock modules.
+- wakeup.c: no extra GPIO include in LineageOS -> the CRC difference is AYN stock-only; still required.
+- of/address default-flags bus: LineageOS keeps the LTS backport unchanged, and fixes the PCIe node in the
+  device tree instead: `qcom/kalama-pcie.dtsi` has `device_type = "pci"` for `qcom,pcie@1c00000`, added
+  by Qualcomm commit 238a836fc7d9 (2025-08-28, "ARM: dts: msm: Add device_type property for pcie
+  nodes"). The Thor stock DT predates it. This confirms our root cause; since vendor_boot/dtbo stay
+  stock, the kernel-side compat change remains the right fix for us.
+- LineageOS also has an ACK 6.18.21 port (android_kernel_ayn_kernel-ack) using mainline drivers
+  (ath12k, qcom-iris, q6apm, drm/msm); it cannot run the stock Android 13 vendor userspace (kgsl/sde/cnss).

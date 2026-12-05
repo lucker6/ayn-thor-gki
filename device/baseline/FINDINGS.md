@@ -379,3 +379,22 @@ itself, so it does not need the stock KMI; it is not a copy of the AYN stock ker
   (not a kernel issue); zram data integrity lz4 / zstd / lzo-rle+zstd recompression: sha256 of
   the 522 MiB sample identical. Flashed to boot_a with user approval (sha256 ee5ec34e...);
   previous boot_a = v1.1.0 release (device/backup/boot_a_v1.1.0.img). swap.img active after boot.
+
+## Newer Qualcomm WALT generations (checked 2026-12-05) - nothing portable
+- Thor (sched-walt.ko, 5.15) exposes /proc/sys/walt/ incl. sched_upmigrate 95/95,
+  sched_early_upmigrate, sched_pipeline, sched_asymcap_boost, sched_min_task_util_for_uclamp,
+  sched_lib_name "libunity.so, libfb.so"; cgroups already have cpu.uclamp.{min,max,latency_sensitive};
+  vendor perf HAL 2.3 with vendor.perf.framepacing.enable=1 (ADPF exists since Android 12).
+- Qualcomm WALT sources (OnePlusOSS sm8550 / sm8650 / sm8750 kernel/sched/walt):
+  - SM8550 (5.15): no pipeline.c, mvp_locking.c or smart_freq.c (pipeline logic lives in walt.c).
+  - SM8650 (6.1) adds mvp_locking.c: one hook (android_vh_alter_mutex_list_add) that queues MVP
+    waiters ahead of non-MVP waiters on a mutex; it does not boost the lock holder, so it is not
+    priority-inheritance.
+  - SM8750 (6.6) adds pipeline.c (lists of the heaviest top-app threads and pipeline threads kept
+    on big cores; no game->render->SurfaceFlinger chain detection found) and smart_freq.c
+    (per-cluster max-frequency caps by reason and by IPC level IPC_A..E, IPC from the AMU
+    counter SYS_AMEVCNTR0_CORE_EL0; no memory-stall input).
+- A third-party summary claimed stall-aware frequency choice, priority-inversion prevention and
+  chain detection; the code shows less. None of it is portable: it lives in sched-walt.ko
+  (vendor_dlkm, off limits) and needs the 6.1/6.6 vendor hooks. WALT sysctls are driven by the
+  vendor perfservice at runtime, so tuner overrides would be overwritten and are unmeasured.

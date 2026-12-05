@@ -8,3 +8,4 @@ CONFIG_NTSYNC           NTSync driver built in (Wine/Winlator sync primitives), 
 CONFIG_LRU_GEN_ENABLED  MGLRU enabled at boot (static key default only), Phase 4.3
 CONFIG_BBG              Baseband-guard LSM built in, Phase 4.6
 CONFIG_LSM              gki_defconfig order plus baseband_guard after selinux, Phase 4.6
+CONFIG_ZSTD_COMMON      zstd 1.5.7 library split (common part, selected by ZSTD_COMPRESS/DECOMPRESS), kernel 6.3+ backport

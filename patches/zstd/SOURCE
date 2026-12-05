@@ -1,0 +1,17 @@
+# zstd 1.5.7 for android13-5.15 (kernel 6.3+ backport evaluation, 2026-12-05).
+# Upstream library: torvalds/linux tag v6.15 = commit 0ff41df1cb268fc69e703a08a57ee14ae967d0ca
+#   ("zstd: Import upstream v1.5.7" = 65d1f5507ed2, merged with e61f33273ca7; lib/zstd and the
+#   zstd headers are unchanged in mainline since then). The files listed in
+#   MANIFEST (git blob sha, path) are fetched at that commit by scripts/add_zstd.sh and verified;
+#   lib/zstd/ is replaced as a whole, include/linux/zstd{,_errors,_lib}.h and
+#   lib/decompress_unzstd.c are overwritten.
+# zstd_5.15_compat.patch (applied on top, checksum in SHA256SUMS):
+#   - callers converted to the kernel zstd API: torvalds/linux cf30f6a5f0c6 "lib: zstd: Add
+#     kernel-specific API" (v5.16) for crypto, f2fs, btrfs, squashfs, pstore. Two f2fs hunks were
+#     re-applied by hand (ACK f2fs is newer); the upstream hunk that hard-coded
+#     F2FS_ZSTD_DEFAULT_CLEVEL is not taken, the per-inode compress level is kept (as mainline).
+#   - fs/incfs (Android only): same three call changes as ACK android14-6.1.
+#   - lib/Kconfig: ZSTD_COMMON (torvalds/linux 637a642f5ca5, v6.1).
+#   - lib/zstd/common/mem.h: <asm/unaligned.h> (linux/unaligned.h only exists since v6.12).
+# KMI: no stock module of the Thor imports any zstd symbol (598 .ko checked); the old ZSTD_*
+# exports are only in Google's Xiaomi symbol list.

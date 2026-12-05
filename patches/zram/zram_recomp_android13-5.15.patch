@@ -322,7 +322,7 @@ index 40f6420f4..cdefdef93 100644
  
  struct zcomp_strm *zcomp_stream_get(struct zcomp *comp);
 diff --git a/drivers/block/zram/zram_drv.c b/drivers/block/zram/zram_drv.c
-index ddd32c96a..e7af3bd2e 100644
+index ddd32c96a..22a76353d 100644
 --- a/drivers/block/zram/zram_drv.c
 +++ b/drivers/block/zram/zram_drv.c
 @@ -22,7 +22,6 @@
@@ -1782,7 +1782,7 @@ index ddd32c96a..e7af3bd2e 100644
  	bio_end_io_acct(bio, start_time);
  	bio_endio(bio);
  }
-@@ -1605,22 +1969,73 @@ static void __zram_make_request(struct zram *zram, struct bio *bio)
+@@ -1605,21 +1969,73 @@ static void __zram_make_request(struct zram *zram, struct bio *bio)
  /*
   * Handler function for all zram I/O requests.
   */
@@ -1831,7 +1831,9 @@ index ddd32c96a..e7af3bd2e 100644
  	}
 +	if (!op_is_write(op))
 +		flush_dcache_page(page);
-+
+ 
+-	__zram_make_request(zram, bio);
+-	return BLK_QC_T_NONE;
 +	zram_slot_lock(zram, index);
 +	zram_accessed(zram, index);
 +	zram_slot_unlock(zram, index);
@@ -1840,15 +1842,12 @@ index ddd32c96a..e7af3bd2e 100644
 +	return 0;
 +}
  
--	__zram_make_request(zram, bio);
--	return BLK_QC_T_NONE;
-+static void zram_submit_bio(struct bio *bio)
-+{
-+	struct zram *zram = bio->bi_bdev->bd_disk->private_data;
- 
 -error:
 -	bio_io_error(bio);
--	return BLK_QC_T_NONE;
++static blk_qc_t zram_submit_bio(struct bio *bio)
++{
++	struct zram *zram = bio->bi_bdev->bd_disk->private_data;
++
 +	switch (bio_op(bio)) {
 +	case REQ_OP_READ:
 +		zram_bio_read(zram, bio);
@@ -1864,10 +1863,10 @@ index ddd32c96a..e7af3bd2e 100644
 +		WARN_ON_ONCE(1);
 +		bio_endio(bio);
 +	}
+ 	return BLK_QC_T_NONE;
  }
  
- static void zram_slot_free_notify(struct block_device *bdev,
-@@ -1640,87 +2055,46 @@ static void zram_slot_free_notify(struct block_device *bdev,
+@@ -1640,87 +2056,46 @@ static void zram_slot_free_notify(struct block_device *bdev,
  	zram_slot_unlock(zram, index);
  }
  
@@ -1975,7 +1974,7 @@ index ddd32c96a..e7af3bd2e 100644
  }
  
  static ssize_t disksize_store(struct device *dev,
-@@ -1730,6 +2104,7 @@ static ssize_t disksize_store(struct device *dev,
+@@ -1730,6 +2105,7 @@ static ssize_t disksize_store(struct device *dev,
  	struct zcomp *comp;
  	struct zram *zram = dev_to_zram(dev);
  	int err;
@@ -1983,7 +1982,7 @@ index ddd32c96a..e7af3bd2e 100644
  
  	disksize = memparse(buf, NULL);
  	if (!disksize)
-@@ -1748,22 +2123,29 @@ static ssize_t disksize_store(struct device *dev,
+@@ -1748,22 +2124,29 @@ static ssize_t disksize_store(struct device *dev,
  		goto out_unlock;
  	}
  
@@ -2022,7 +2021,7 @@ index ddd32c96a..e7af3bd2e 100644
  	zram_meta_free(zram, disksize);
  out_unlock:
  	up_write(&zram->init_lock);
-@@ -1776,7 +2158,7 @@ static ssize_t reset_store(struct device *dev,
+@@ -1776,7 +2159,7 @@ static ssize_t reset_store(struct device *dev,
  	int ret;
  	unsigned short do_reset;
  	struct zram *zram;
@@ -2031,7 +2030,7 @@ index ddd32c96a..e7af3bd2e 100644
  
  	ret = kstrtou16(buf, 10, &do_reset);
  	if (ret)
-@@ -1786,43 +2168,41 @@ static ssize_t reset_store(struct device *dev,
+@@ -1786,43 +2169,41 @@ static ssize_t reset_store(struct device *dev,
  		return -EINVAL;
  
  	zram = dev_to_zram(dev);
@@ -2088,7 +2087,7 @@ index ddd32c96a..e7af3bd2e 100644
  }
  
  static const struct block_device_operations zram_devops = {
-@@ -1833,13 +2213,6 @@ static const struct block_device_operations zram_devops = {
+@@ -1833,13 +2214,6 @@ static const struct block_device_operations zram_devops = {
  	.owner = THIS_MODULE
  };
  
@@ -2102,7 +2101,7 @@ index ddd32c96a..e7af3bd2e 100644
  static DEVICE_ATTR_WO(compact);
  static DEVICE_ATTR_RW(disksize);
  static DEVICE_ATTR_RO(initstate);
-@@ -1855,6 +2228,10 @@ static DEVICE_ATTR_WO(writeback);
+@@ -1855,6 +2229,10 @@ static DEVICE_ATTR_WO(writeback);
  static DEVICE_ATTR_RW(writeback_limit);
  static DEVICE_ATTR_RW(writeback_limit_enable);
  #endif
@@ -2113,7 +2112,7 @@ index ddd32c96a..e7af3bd2e 100644
  
  static struct attribute *zram_disk_attrs[] = {
  	&dev_attr_disksize.attr,
-@@ -1878,17 +2255,14 @@ static struct attribute *zram_disk_attrs[] = {
+@@ -1878,17 +2256,14 @@ static struct attribute *zram_disk_attrs[] = {
  	&dev_attr_bd_stat.attr,
  #endif
  	&dev_attr_debug_stat.attr,
@@ -2136,7 +2135,7 @@ index ddd32c96a..e7af3bd2e 100644
  
  /*
   * Allocate and initialize new zram device. the function returns
-@@ -1925,11 +2299,14 @@ static int zram_add(void)
+@@ -1925,11 +2300,14 @@ static int zram_add(void)
  	zram->disk->major = zram_major;
  	zram->disk->first_minor = device_id;
  	zram->disk->minors = 1;
@@ -2152,7 +2151,7 @@ index ddd32c96a..e7af3bd2e 100644
  	set_capacity(zram->disk, 0);
  	/* zram devices sort of resembles non-rotational disks */
  	blk_queue_flag_set(QUEUE_FLAG_NONROT, zram->disk->queue);
-@@ -1960,14 +2337,16 @@ static int zram_add(void)
+@@ -1960,14 +2338,16 @@ static int zram_add(void)
  		blk_queue_max_write_zeroes_sectors(zram->disk->queue, UINT_MAX);
  
  	blk_queue_flag_set(QUEUE_FLAG_STABLE_WRITES, zram->disk->queue);
@@ -2172,7 +2171,7 @@ index ddd32c96a..e7af3bd2e 100644
  out_free_idr:
  	idr_remove(&zram_index_idr, device_id);
  out_free_dev:
-@@ -1977,26 +2356,47 @@ static int zram_add(void)
+@@ -1977,26 +2357,47 @@ static int zram_add(void)
  
  static int zram_remove(struct zram *zram)
  {
@@ -2229,7 +2228,7 @@ index ddd32c96a..e7af3bd2e 100644
  	blk_cleanup_disk(zram->disk);
  	kfree(zram);
  	return 0;
-@@ -2024,6 +2424,7 @@ static ssize_t hot_add_show(struct class *class,
+@@ -2024,6 +2425,7 @@ static ssize_t hot_add_show(struct class *class,
  		return ret;
  	return scnprintf(buf, PAGE_SIZE, "%d\n", ret);
  }
@@ -2237,7 +2236,7 @@ index ddd32c96a..e7af3bd2e 100644
  static struct class_attribute class_attr_hot_add =
  	__ATTR(hot_add, 0400, hot_add_show, NULL);
  
-@@ -2067,13 +2468,12 @@ ATTRIBUTE_GROUPS(zram_control_class);
+@@ -2067,13 +2469,12 @@ ATTRIBUTE_GROUPS(zram_control_class);
  
  static struct class zram_control_class = {
  	.name		= "zram-control",
@@ -2252,7 +2251,7 @@ index ddd32c96a..e7af3bd2e 100644
  	return 0;
  }
  
-@@ -2091,6 +2491,8 @@ static int __init zram_init(void)
+@@ -2091,6 +2492,8 @@ static int __init zram_init(void)
  {
  	int ret;
  

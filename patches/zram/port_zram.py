@@ -140,5 +140,20 @@ c = sub(c, """	.swap_slot_free_notify = zram_slot_free_notify,
 	.rw_page = zram_rw_page,
 	.owner = THIS_MODULE""")
 
+# 5.15 ->submit_bio returns blk_qc_t (void since v5.16); a mismatched type would also be a CFI
+# violation at runtime
+c = sub(c, "static void zram_submit_bio(struct bio *bio)\n{",
+        "static blk_qc_t zram_submit_bio(struct bio *bio)\n{")
+c = sub(c, """		WARN_ON_ONCE(1);
+		bio_endio(bio);
+	}
+}
+""", """		WARN_ON_ONCE(1);
+		bio_endio(bio);
+	}
+	return BLK_QC_T_NONE;
+}
+""")
+
 (zdir / "zram_drv.c").write_text(c)
 print("zram ported")

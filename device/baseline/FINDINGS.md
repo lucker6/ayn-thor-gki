@@ -267,3 +267,23 @@ itself, so it does not need the stock KMI; it is not a copy of the AYN stock ker
 - thor-tuner v0.2.0 (draft, not released): ZRAM_RECOMP_ALGORITHM / ZRAM_RECOMP_INTERVAL; loop
   marks all pages idle and recompresses those still idle one interval later. Tested on the
   live zram0 (lzo-rle + zstd, loop running). Loop detached from stdio (it held adb shell open).
+
+## zstd level parameter (2026-12-05)
+- Build run 47552046894 (zstd + zram_recomp + patches/zstd/zstd_crypto_level_param.patch):
+  /sys/module/zstd/parameters/{level,page_hint}, used by new crypto contexts (zram disksize).
+  RAM boot: 385 modules, no CFI/Oops/WARNING; CRC and config gates PASS.
+- Same 522 MiB sample, zstd on a fresh zram device, 3 rounds (ratio = orig_data/compr_data
+  incl. same-filled pages, so only comparable within this table):
+
+  | level | write (median) | ratio | read (median) |
+  |---|---|---|---|
+  | 1 | ~1.8 s (noisy) | 11.10 | 420 ms |
+  | 3 (default) | 1696 ms | 11.24 | 407 ms |
+  | 3 + page_hint | 1824 ms | 11.27 | 409 ms |
+  | 5 | 1975 ms | 11.40 | 410 ms |
+  | -1 | 1476 ms | 9.49 | 325 ms |
+- Result: level 3 stays. Level 1 is not faster, 5 costs ~16 % write time for +1.4 % ratio,
+  page_hint has no benefit, -1 sits between lzo-rle and zstd and is beaten by lzo-rle +
+  zstd recompression. Parameter kept (default unchanged), not exposed in the tuner.
+- Base check: pinned ACK bd343994 is the current android13-5.15 head (2026-11-29) and
+  already contains ASB-2026-11-02_13-5.15 (the tag LineageOS merged); no rebase needed.

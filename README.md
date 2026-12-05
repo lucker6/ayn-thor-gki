@@ -4,12 +4,11 @@ KMI-safe GKI 2.0 kernel (`android13-5.15`, KMI generation 8) for the **AYN Thor*
 (Snapdragon 8 Gen 2 / SM8550 `kalama`) running **stock Android 13**, tuned for gaming,
 emulation (Winlator, DroidDeck, console emulators) and game streaming.
 
-> Status: v1.1.0 released; the author's Thor runs the main-branch build (5.15.227 LTS base, LZ4 v1.11.1,
-> ntsync fixes, run 47571369161) since 2026-12-05 (stock Android 13,
+> Status: v1.2.0 (2026-12-05) – flashed and in daily use on the author's Thor (stock Android 13,
 > slot a) with `thor-tuner` v0.2.0 (zram 6G, `lzo-rle` + zstd recompression).
 
 ## What is in it
-- ACK `android13-5.15-lts` (5.15.227; v1.1.0: `android13-5.15` 5.15.223), built with AOSP Clang 24.0.1 (r639965), ThinLTO
+- ACK `android13-5.15-lts` (5.15.227), built with AOSP Clang 24.0.1 (r639965), ThinLTO
 - AYN compatibility: `struct mmc_host` field, wakeup.c CRCs, no of/address "default-flags" bus
   (needed for PCIe/Wi-Fi) – all stock vendor modules load unchanged
 - KernelSU-Next v3.4.2 built in (manager: `KernelSU_Next_v3.4.2_33355-release.apk`)
@@ -69,12 +68,13 @@ swapped and are not part of these numbers. Most of the gain comes from 6G instea
 |---|---|---|
 | `zstd` | zstd 1.5.7 library from Linux v6.15, plus `zstd.level`/`page_hint` parameters | on (v1.1.0) |
 | `zram_recomp` | zram driver from android15-6.6 (multi-compression, recompression), zram/zsmalloc built in, synchronous swap path kept | on (v1.1.0) |
-| `lz4` | LZ4 v1.11.1 (was 1.8.3/1.7.3), from the lib/lz4 v3 patch series that is still under upstream review | on since 2026-12-05 (not in v1.1.0): works, data intact, no measurable gain on the Thor, kept because it does no harm |
+| `lz4` | LZ4 v1.11.1 (was 1.8.3/1.7.3), from the lib/lz4 v3 patch series that is still under upstream review | on (v1.2.0): works, data intact, no measurable gain on the Thor, kept because it does no harm |
 
 ## Releases
 | Version | Contents |
 |---|---|
-| [v1.1.0](https://github.com/lucker6/ayn-thor-gki/releases/tag/v1.1.0) (current) | + zstd 1.5.7, zram recompression (built-in zram/zsmalloc), `thor-tuner` v0.2.0 |
+| [v1.2.0](https://github.com/lucker6/ayn-thor-gki/releases/tag/v1.2.0) (current) | 5.15.227 LTS base (400+ stable fixes), NTSync mainline fixes, LZ4 v1.11.1; tuner unchanged |
+| [v1.1.0](https://github.com/lucker6/ayn-thor-gki/releases/tag/v1.1.0) | + zstd 1.5.7, zram recompression (built-in zram/zsmalloc), `thor-tuner` v0.2.0 |
 | [v1.0.0](https://github.com/lucker6/ayn-thor-gki/releases/tag/v1.0.0) | KernelSU-Next, NTSync, MGLRU, Baseband-guard, `thor-tuner` v0.1.1 |
 
 ## Install (unlocked bootloader, stock Android 13 only)

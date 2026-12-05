@@ -1,6 +1,6 @@
 id=thor-tuner
 name=AYN Thor Tuner
-version=v0.1.1
-versionCode=2
+version=v0.1.2
+versionCode=3
 author=lucker6
-description=Only measured settings for the AYN Thor GKI kernel: vm.max_map_count for Wine/Proton, optional zram algorithm (config /data/adb/thor-tuner.conf).
+description=Only measured or documented settings for the AYN Thor GKI kernel: vm.max_map_count for Wine/Proton (ARM64EC/FEX), optional zram algorithm, size and RAM cap (config /data/adb/thor-tuner.conf).

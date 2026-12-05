@@ -220,3 +220,14 @@ itself, so it does not need the stock KMI; it is not a copy of the AYN stock ker
   stock, the kernel-side compat change remains the right fix for us.
 - LineageOS also has an ACK 6.18.21 port (android_kernel_ayn_kernel-ack) using mainline drivers
   (ath12k, qcom-iris, q6apm, drm/msm); it cannot run the stock Android 13 vendor userspace (kgsl/sde/cnss).
+
+## Tuner v0.1.2 (2026-12-05)
+- max_map_count default 2147483642 (SteamOS/AsgardOS value; Thorch documents ARM64EC/FEX games
+  exceeding 1048576). Configs still holding the old default 1048576 are raised automatically.
+- New keys ZRAM_SIZE (empty = keep stock 4G) and ZRAM_MEM_LIMIT (auto = 50 % of RAM, only applied
+  when ZRAM_SIZE is set; mitigates the GPU allocation failures reported in pocknix-os #198 with an
+  uncapped RAM-sized zram on SM8550/8 GB). Missing keys are appended to existing configs.
+- Bug found while testing: a config edited on the device had no final newline, so the appended
+  key merged into the last line (`ZRAM_ALGORITHM=zstdZRAM_SIZE=`). Fixed by adding a newline first.
+- Verified on the Thor (3 boots): migration keeps zstd, zstd/6G/mem_limit 3595 MB active
+  (mm_stat field 4), swap prio 32758; /sys/block/zram0/mem_limit is write-only (read via mm_stat).

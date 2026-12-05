@@ -51,6 +51,8 @@ if [ -d "$Z" ]; then
       log "zram0: recompression not supported by this kernel"
     elif ! grep -qw "$ZRAM_RECOMP_ALGORITHM" "$Z/comp_algorithm"; then
       log "zram0: recompression algorithm $ZRAM_RECOMP_ALGORITHM not available"
+    elif [ "$ZRAM_RECOMP_ALGORITHM" = "$want_alg" ]; then
+      log "zram0: recompression skipped, $want_alg is already the primary algorithm"
     else
       want_recomp=$ZRAM_RECOMP_ALGORITHM
       cur_recomp=$(sed -n 's/.*\[\(.*\)\].*/\1/p' "$Z/recomp_algorithm")

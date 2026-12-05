@@ -47,13 +47,13 @@ on:
         type: choice
         options: ["off", "on"]
       zstd:
-        description: "zstd 1.5.7 library from v6.15 (patches/zstd): off | on (untested)"
-        default: "off"
+        description: "zstd 1.5.7 library from v6.15 (patches/zstd): off | on (tested, v1.1.0)"
+        default: "on"
         type: choice
         options: ["off", "on"]
       zram_recomp:
-        description: "zram recompression, zram/zsmalloc built in (patches/zram): off | on (untested)"
-        default: "off"
+        description: "zram recompression, zram/zsmalloc built in (patches/zram): off | on (tested, v1.1.0)"
+        default: "on"
         type: choice
         options: ["off", "on"]
       lz4:

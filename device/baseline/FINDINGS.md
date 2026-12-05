@@ -231,3 +231,19 @@ itself, so it does not need the stock KMI; it is not a copy of the AYN stock ker
   key merged into the last line (`ZRAM_ALGORITHM=zstdZRAM_SIZE=`). Fixed by adding a newline first.
 - Verified on the Thor (3 boots): migration keeps zstd, zstd/6G/mem_limit 3595 MB active
   (mm_stat field 4), swap prio 32758; /sys/block/zram0/mem_limit is write-only (read via mm_stat).
+
+## zstd 1.5.7 backport (kernel 6.3+ evaluation, 2026-12-05)
+- Build run 47546403124 (zstd=on): config gate only ZSTD_COMMON n->y, CRC gate PASS (0 mismatches),
+  no zstd compiler warnings. RAM boot (fastboot boot, not flashed): 387 modules, no CFI/Oops,
+  Wi-Fi connects, zram zstd 6G active. F2FS /data is mounted without compression and incfs was not
+  mounted, so zram (crypto zstd, level 3) is the only zstd user exercised on the Thor.
+- scripts/zram_bench.sh, identical 522 MiB sample of real app memory (180 MiB non-zero data),
+  medians, lzo-rle as control (unchanged code):
+
+  | | zstd 1.3.1 (v1.0.0) | zstd 1.5.7 | change |
+  |---|---|---|---|
+  | zstd write (compress) | 2315 ms | 1808 ms | -22 % |
+  | zstd read (decompress = swap-in) | 464 ms | 407 ms | -12 % |
+  | zstd ratio | 3.87 | 3.87 | = |
+  | lzo-rle read (control) | 262 ms | 262 ms | = |
+- The first run right after boot was noisy (lzo-rle read 360 ms); repeated after 90 s idle.

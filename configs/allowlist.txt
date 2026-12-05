@@ -9,3 +9,6 @@ CONFIG_LRU_GEN_ENABLED  MGLRU enabled at boot (static key default only), Phase 4
 CONFIG_BBG              Baseband-guard LSM built in, Phase 4.6
 CONFIG_LSM              gki_defconfig order plus baseband_guard after selinux, Phase 4.6
 CONFIG_ZSTD_COMMON      zstd 1.5.7 library split (common part, selected by ZSTD_COMPRESS/DECOMPRESS), kernel 6.3+ backport
+CONFIG_ZSMALLOC         built in for the backported zram (stock: module from system_dlkm)
+CONFIG_ZRAM             built in: zram with recompression (6.6 driver), replaces stock zram.ko
+CONFIG_ZRAM_MULTI_COMP  zram secondary algorithms + recompression (kernel 6.2+ backport)

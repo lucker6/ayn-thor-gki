@@ -1,0 +1,4 @@
+# zram with multi-compression / recompression (patches/zram), built in.
+CONFIG_ZSMALLOC=y
+CONFIG_ZRAM=y
+CONFIG_ZRAM_MULTI_COMP=y

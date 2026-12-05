@@ -1,0 +1,19 @@
+# zram multi-compression / recompression for android13-5.15 (kernel 6.3+ backport, 2026-12-05).
+# Upstream feature: Sergey Senozhatsky, v6.2 (7ac07a26dea7 .. 77db7bb56bd7), plus later fixes.
+# Base: drivers/block/zram/{zram_drv.c,zram_drv.h,zcomp.c,zcomp.h,Kconfig} from ACK
+#   android15-6.6 @ 79b0613b1469034890f89c55eca1f22691874e5b (= v6.6 LTS zram with Google's
+#   __GFP_CMA and filp_open_block changes; contains the IDLE-flag, threshold and leak fixes).
+#   Documentation/admin-guide/blockdev/zram.rst from v6.6.163.
+# 5.15 adaptations (port_zram.py, every replacement count-checked):
+#   - zs_malloc returns 0 on failure in 5.15 (ERR values only since v6.0 c7e6f17b52e9)
+#   - bio_alloc/bio_init/blkdev_get_by_dev/blkdev_put, zram_open, disk_openers, blk_cleanup_disk,
+#     class attribute signatures, QUEUE_FLAG_DISCARD (5.15 API)
+#   - ->rw_page kept (removed upstream in v6.4): 5.15 sets SWP_SYNCHRONOUS_IO only for devices
+#     with rw_page; implemented on top of zram_read_page()/zram_write_page()
+# mm/zsmalloc.c, include/linux/zsmalloc.h: only the zsmalloc hunk of torvalds/linux 7c2af309abd2
+#   (adds zs_lookup_class_index(); existing zs_* exports and their CRCs are unchanged).
+# zram and zsmalloc become built in (configs/zram.fragment). The stock system_dlkm modules.load
+# lists only zsmalloc.ko and zram.ko (loaded by the non-blocking gki.modprobe service), so their
+# failing load does not affect any other module.
+# Regenerate: copy the base files, run port_zram.py <dir> <ksrc>, apply the 7c2af309abd2 zsmalloc
+# hunk, copy zram.rst, then git diff.

@@ -15,7 +15,8 @@
 #   lib/lz4/Makefile 5b42242a, lib/lz4/lz4_compress.c 2a397bb2, lib/lz4/lz4hc_compress.c 91936dc3,
 #   lib/lz4/lz4defs.h 17277ec1. Their delta to 5.15 is <linux/unaligned.h> (5.15:
 #   <asm/unaligned.h>, adjusted) plus small mainline cleanups superseded by the series.
-# 5.15 adaptations: <asm/unaligned.h>; fs/f2fs/compress.c sizes the lz4hc state with
+# 5.15 adaptations: <asm/unaligned.h>; lib/lz4/Makefile -I $(srctree)/$(src)/freestanding
+#   ($(src) is relative in 5.15 kbuild); fs/f2fs/compress.c sizes the lz4hc state with
 #   lz4hc_mem_compress(level) (equivalent of patch 05); fs/pstore uses LZ4_COMPRESSBOUND().
 # KMI: no stock vendor module imports LZ4 symbols (device/baseline/module_crcs.txt);
 #   LZ4_decompress_fast* are removed, stream types become incomplete.

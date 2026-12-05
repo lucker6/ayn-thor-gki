@@ -423,7 +423,8 @@ Kernel (boot only):
 Whole system (theoretical, all partitions open):
 - Thermal: kernel trips (dt) gpuss-0 95/115 C, cpu-1-0 108/110/115 C, xo-therm 78/80 C;
   all cooling devices at 0 when checked. The only possible >= 5 % lever is sustained
-  performance, and only if a 20-minute load log shows throttling. Not measured yet.
+  performance, and only if a 20-minute load log shows throttling. Not measured: declined
+  by the user (2026-12-05), so the topic is closed.
 - thermal-engine: /vendor/bin/thermal-engine-v2 is installed but its service in
   /vendor/etc/init/init_thermal-engine-v2.rc is commented out by AYN; /vendor/etc/
   thermal-engine.conf is empty. Its profiles would only add throttling: normal starts CPU/GPU

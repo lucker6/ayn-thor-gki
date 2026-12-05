@@ -17,13 +17,14 @@ to_bytes() { echo "$1" | awk '{n=$1+0; u=toupper(substr($1,length($1)))
 # editors may drop the final newline; without it appended keys would merge into the last line
 [ -n "$(tail -c 1 "$CONF")" ] && echo >> "$CONF"
 # append keys that older configs do not have yet (with the shipped defaults)
-for k in ZRAM_SIZE ZRAM_MEM_LIMIT; do
+for k in ZRAM_SIZE ZRAM_MEM_LIMIT ZRAM_RECOMP_ALGORITHM ZRAM_RECOMP_INTERVAL; do
   grep -q "^$k=" "$CONF" || grep "^$k=" "$MODDIR/thor-tuner.conf" >> "$CONF"
 done
 # raise the old shipped max_map_count default; user-chosen values stay untouched
 sed -i "s/^MAX_MAP_COUNT=$OLD_DEFAULT_MAX_MAP_COUNT\$/MAX_MAP_COUNT=$(sed -n 's/^MAX_MAP_COUNT=//p' "$MODDIR/thor-tuner.conf")/" "$CONF"
 
 MAX_MAP_COUNT=""; ZRAM_ALGORITHM=""; ZRAM_SIZE=""; ZRAM_MEM_LIMIT=""
+ZRAM_RECOMP_ALGORITHM=""; ZRAM_RECOMP_INTERVAL=300
 . "$CONF"
 
 until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done
@@ -43,7 +44,19 @@ if [ -d "$Z" ]; then
     log "zram0: algorithm $want_alg not available ($(cat "$Z/comp_algorithm")), left at $cur"
     want_alg=$cur
   fi
-  if [ "$want_alg" = "$cur" ] && [ "$want_size" = "$size" ]; then
+  # secondary (recompression) algorithm, only on kernels with zram multi-comp
+  want_recomp=""; cur_recomp=""
+  if [ -n "$ZRAM_RECOMP_ALGORITHM" ]; then
+    if [ ! -e "$Z/recomp_algorithm" ]; then
+      log "zram0: recompression not supported by this kernel"
+    elif ! grep -qw "$ZRAM_RECOMP_ALGORITHM" "$Z/comp_algorithm"; then
+      log "zram0: recompression algorithm $ZRAM_RECOMP_ALGORITHM not available"
+    else
+      want_recomp=$ZRAM_RECOMP_ALGORITHM
+      cur_recomp=$(sed -n 's/.*\[\(.*\)\].*/\1/p' "$Z/recomp_algorithm")
+    fi
+  fi
+  if [ "$want_alg" = "$cur" ] && [ "$want_size" = "$size" ] && [ "$want_recomp" = "$cur_recomp" ]; then
     log "zram0 already $cur, size $size"
   else
     prio=$(awk '$1=="/dev/block/zram0"{print $5}' /proc/swaps)
@@ -52,9 +65,10 @@ if [ -d "$Z" ]; then
     if $TB swapoff /dev/block/zram0; then
       echo 1 > "$Z/reset"
       echo "$want_alg" > "$Z/comp_algorithm"
+      [ -n "$want_recomp" ] && echo "algo=$want_recomp" > "$Z/recomp_algorithm"
       echo "$want_size" > "$Z/disksize"
       $TB mkswap /dev/block/zram0 >/dev/null && $TB swapon -p "$prio" /dev/block/zram0 || log "zram0: mkswap/swapon failed"
-      log "zram0: $cur/$size -> $(cur_alg "$Z")/$(cat "$Z/disksize"), prio $prio, active: $(grep -c zram0 /proc/swaps)"
+      log "zram0: $cur/$size -> $(cur_alg "$Z")/$(cat "$Z/disksize"), recomp: ${want_recomp:-none}, prio $prio, active: $(grep -c zram0 /proc/swaps)"
     else
       log "zram0: swapoff failed, left at $cur/$size"
     fi
@@ -67,5 +81,19 @@ if [ -d "$Z" ]; then
   if [ -n "$limit" ]; then
     echo "$limit" > "$Z/mem_limit" && log "zram0 mem_limit=$(to_bytes "$limit") bytes"
   fi
+fi
+# recompress pages that stayed unused for one interval (idle flag set at the previous run)
+if [ -e "$Z/recompress" ] && [ -n "$(sed -n 's/.*\[\(.*\)\].*/\1/p' "$Z/recomp_algorithm" 2>/dev/null)" ]; then
+  (
+    n=0
+    while sleep "$ZRAM_RECOMP_INTERVAL"; do
+      before=$(awk '{print $3}' "$Z/mm_stat")
+      echo "type=idle" > "$Z/recompress" 2>/dev/null
+      echo all > "$Z/idle"
+      n=$((n + 1))
+      [ $n -le 3 ] && log "recompress run $n: zram RAM $((before / 1048576)) -> $(($(awk '{print $3}' "$Z/mm_stat") / 1048576)) MiB"
+    done
+  ) </dev/null >/dev/null 2>&1 &
+  log "recompression every ${ZRAM_RECOMP_INTERVAL}s with $(sed -n 's/.*\[\(.*\)\].*/\1/p' "$Z/recomp_algorithm")"
 fi
 log "done"

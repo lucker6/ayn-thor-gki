@@ -247,3 +247,23 @@ itself, so it does not need the stock KMI; it is not a copy of the AYN stock ker
   | zstd ratio | 3.87 | 3.87 | = |
   | lzo-rle read (control) | 262 ms | 262 ms | = |
 - The first run right after boot was noisy (lzo-rle read 360 ms); repeated after 90 s idle.
+
+## zram recompression backport (2026-12-05)
+- Build run 47548908080 (zstd=on, zram_recomp=on): config gate ZRAM/ZSMALLOC m->y,
+  ZRAM_MULTI_COMP; CRC gate PASS; first attempt (run 47548107270) failed only on
+  ->submit_bio returning blk_qc_t on 5.15 (would have been a CFI type mismatch).
+- RAM boot: built-in zram0 at 0.145 s; stock zsmalloc.ko fails with "exports duplicate symbol"
+  (Exec format error), gki.modprobe ends, vendor.all.modules.ready=1, 385 modules (= 387 minus
+  zram/zsmalloc), no CFI/Oops/WARNING. recomp_algorithm/recompress present.
+- Synchronous swap path kept: 26622 pages swapped in/out under load with 0 block_bio_queue
+  events on zram0 (254:0) -> ->rw_page is used (SWP_SYNCHRONOUS_IO), as with stock zram.
+- Same 180 MiB sample, medians of 3:
+
+  | | write (swap-out) | stored | read (swap-in) |
+  |---|---|---|---|
+  | lzo-rle | 1167 ms | 65 MiB | 257 ms |
+  | lzo-rle + zstd recompression | 1136 ms | 65 -> 46 MiB (recompress 0.72 s) | 399 ms |
+  | zstd | 1744 ms | 46 MiB | 398 ms |
+- thor-tuner v0.2.0 (draft, not released): ZRAM_RECOMP_ALGORITHM / ZRAM_RECOMP_INTERVAL; loop
+  marks all pages idle and recompresses those still idle one interval later. Tested on the
+  live zram0 (lzo-rle + zstd, loop running). Loop detached from stdio (it held adb shell open).

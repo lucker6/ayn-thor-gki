@@ -287,3 +287,23 @@ itself, so it does not need the stock KMI; it is not a copy of the AYN stock ker
   zstd recompression. Parameter kept (default unchanged), not exposed in the tuner.
 - Base check: pinned ACK bd343994 is the current android13-5.15 head (2026-11-29) and
   already contains ASB-2026-11-02_13-5.15 (the tag LineageOS merged); no rebase needed.
+
+## LZ4 v1.11.1 backport test (2026-12-05)
+- patches/lz4: lib/lz4 v3 series (Wilczynski, not merged upstream) patches 01-03, 06-07, 09-12,
+  upstream lz4 v1.11.1 verbatim (blob ids checked in CI). 5.15 needs for lib/lz4: absolute
+  include path ($(srctree)/$(src)), -std=gnu11, -Wno-declaration-after-statement,
+  -Wno-shift-negative-value (mainline warning set). Three failed CI runs taught this; CI now
+  runs scripts/precheck_changed.sh (make -k on all changed dirs + includers of changed headers).
+- Run 47557369827 (zstd+zram_recomp+lz4): gates PASS, RAM boot 385 modules, no CFI/Oops.
+  Data integrity: 522 MiB sample written to zram with lz4 and read back, sha256 identical.
+- Same sample, lzo-rle as control, 7 rounds, medians: new kernel lzo-rle read 289 ms, lz4 read
+  263 ms (0.91x); old LZ4 1.8.3 kernel (run 47552046894, 5 rounds): lzo-rle 293 ms, lz4 267 ms
+  (0.91x). Writes equal. -> No measurable gain on the Thor: decompression is a small part of
+  the swap-in path here. Not adopted; build input lz4 stays off.
+- Declined by user (2026-12-05): dm-verity try_verify_in_tasklet default, exFAT driver update
+  (linux-exfat-oot), memory tuning test (min_ttl_ms, vfs_cache_pressure, lmkd), BORE.
+- WALT replacement research: nobody replaces WALT on Qualcomm stock ROMs; hmbird_gki (OnePlus,
+  6.6) hooks into sched-walt, hmbird proper breaks KMI; BORE runs next to WALT on 5.15 GKI
+  (OnePlus NMS kernels) without published measurements.
+- Our zram (android15-6.6 driver) uses per-CPU local_lock streams, so it is not affected by the
+  stream-mutex UI-jank regression reported for 6.15+ zram (RFC 2026-08).

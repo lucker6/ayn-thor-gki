@@ -341,3 +341,15 @@ itself, so it does not need the stock KMI; it is not a copy of the AYN stock ker
   lzo-rle+zstd, lz4+zstd: lz4 ratio identical to LZ4 1.8.3, lz4 read vs lzo-rle -2..-12 % (one
   scenario +11 %), the old LZ4 gave -4..-14 % in the v1.1.0 matrix -> same within noise.
   lz4+zstd vs lzo-rle+zstd: same ratio, no consistent speed difference. lzo-rle + zstd stays.
+- Why the new LZ4 gives no gain (checked 2026-12-05):
+  - LZ4_FAST_DEC_LOOP is active: upstream v1.11.1 lz4.c (blob 2ab4a114, verified in CI)
+    enables it unconditionally for `__aarch64__` (no clang exception); lz4_deps.h,
+    lz4_decompress.c and lib/lz4/Makefile do not override it. Forcing it is not needed.
+  - The test kernel ran the new code: kernelrelease 5.15.223-android13-8-ge6b2ac6a6704 = run
+    47557369827; its vmlinux.symvers differs from v1.1.0 in the LZ4 exports (other CRCs,
+    LZ4_decompress_fast* removed, as the series does).
+  - The series' gains are library-level single-block decoding on x86_64 under KVM (+13-27 %
+    at 4K) and +10-11 % on an erofs read path; v1.11.1 without the fast loop equals today's
+    LZ4. In our zram read test (522 MiB sample, ~180 MiB non-zero, zero pages need no
+    decompression) decompression is estimated at ~45 ms of 263 ms (~17 %, assuming ~4 GB/s,
+    not measured), so a 20 % faster decoder saves ~3 %, within noise.

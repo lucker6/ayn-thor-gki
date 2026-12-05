@@ -20,3 +20,6 @@
 #   lz4hc_mem_compress(level) (equivalent of patch 05); fs/pstore uses LZ4_COMPRESSBOUND().
 # KMI: no stock vendor module imports LZ4 symbols (device/baseline/module_crcs.txt);
 #   LZ4_decompress_fast* are removed, stream types become incomplete.
+# Base android13-5.15-lts @ f8168587f2fe (5.15.227): LTS already carries the "chunksize > size ->
+# data corrupted" check in lib/decompress_unlz4.c that the series adds, so those lines are context
+# in this patch (pre-image blob 80bd4ea40, post-image unchanged e0bd98abe).

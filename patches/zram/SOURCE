@@ -17,3 +17,8 @@
 # failing load does not affect any other module.
 # Regenerate: copy the base files, run port_zram.py <dir> <ksrc>, apply the 7c2af309abd2 zsmalloc
 # hunk, copy zram.rst, then git diff.
+# Known limitation: CONFIG_ZRAM_WRITEBACK must stay off. With 4K pages ZRAM_PARTIAL_IO is not
+# defined, and the kept ->rw_page path calls zram_read_page(..., NULL); read_from_bdev() then hits
+# WARN_ON_ONCE(!IS_ENABLED(ZRAM_PARTIAL_IO)) and returns -EIO for every written-back page.
+# Enabling writeback needs zram_rw_page() to return -EOPNOTSUPP for ZRAM_WB slots first
+# (found in a Gemini review, 2026-12-05).

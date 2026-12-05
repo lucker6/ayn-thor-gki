@@ -353,3 +353,23 @@ itself, so it does not need the stock KMI; it is not a copy of the AYN stock ker
     LZ4. In our zram read test (522 MiB sample, ~180 MiB non-zero, zero pages need no
     decompression) decompression is estimated at ~45 ms of 263 ms (~17 %, assuming ~4 GB/s,
     not measured), so a 20 % faster decoder saves ~3 %, within noise.
+
+## Gemini review and LTS base (2026-12-05)
+- Gemini (prompt built from all findings) proposed 5 candidates; checked on the device and in
+  source: rmem_max (Thor already 16 MiB via vendor init) and FUSE passthrough (already true) give
+  nothing; zram writeback: benefit unproven (huge_pages ~16 MiB of 118 MiB zram live), but it found
+  a real latent bug (see patches/zram/SOURCE, writeback stays off); Cortex-A715 erratum 2645198:
+  facts right (Thor cpu3/4 MIDR 0xd4d, slot ANDROID_RESERVED_3 free) but the workaround adds a
+  break-before-make TLB flush to every mprotect() of executable mappings on all cores (JIT/FEX/
+  Box64 cost), no evidence of crashes on any SM8550 5.15 device -> not adopted. Its rejected list
+  was correct; it cited some file paths that do not exist.
+- Base moved to android13-5.15-lts @ f8168587f2fe (5.15.227): contains every commit of
+  android13-5.15 @ bd343994 plus 400+ LTS commits; no android/ ABI file changes; header changes
+  checked (comments, new inline helpers, __GENKSYMS__ guards). Google merges the lts branch into
+  android13-5.15 via release tags (android13-5.15.223_r00) without extra ABI fixups.
+- Whole feature chain applied locally on the lts tree before any CI run: only
+  lib/decompress_unlz4.c conflicted (LTS backported the same corruption check the lz4 series
+  adds) -> patch adjusted, post-image identical. ntsync mainline fixes 180a232ea780 and
+  61611481f7b5 added (patches/ntsync/ntsync_mainline_fixes.patch). lz4 build input now on.
+- CI: stage 1 now runs make -k and prints every compile error (new LTS code was never built with
+  Clang 24). No RAM boot / flash for this build by user decision.

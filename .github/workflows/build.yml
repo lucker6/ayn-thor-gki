@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       kernel_branch:
-        description: "ACK branch (KMI branch android13-5.15 is the GKI release source)"
-        default: "android13-5.15"
+        description: "ACK branch (android13-5.15-lts = KMI-preserving LTS merges ahead of the monthly GKI release)"
+        default: "android13-5.15-lts"
         type: choice
         options: [android13-5.15, android13-5.15-lts]
       ack_commit:
         description: "Pinned ACK commit (full SHA, must be on kernel_branch)"
-        default: "bd343994e82abd6ccf58c7e99fcdd806f4927f0c"
+        default: "f8168587f2fec578fb53950a5b960c50eb7f2ded"
         type: string
       clang_version:
         description: "AOSP Clang (r639965 = Clang 24.0.1, tested; fallback r614150 = 23.0.1; r450784e = stock 14.0.7)"
@@ -57,8 +57,8 @@ on:
         type: choice
         options: ["off", "on"]
       lz4:
-        description: "LZ4 v1.11.1 (patch series v3, not merged upstream; patches/lz4): off | on (test)"
-        default: "off"
+        description: "LZ4 v1.11.1 (patch series v3, not merged upstream; patches/lz4): off | on"
+        default: "on"
         type: choice
         options: ["off", "on"]
       crc_only:
@@ -246,12 +246,18 @@ jobs:
           timeout 50m sudo -E systemd-run --scope --quiet -p MemoryMax=13G -p MemorySwapMax=infinity \
             --uid="$(id -u)" --gid="$(id -g)" -- \
             env PATH="$PATH" HOME="$HOME" nice -n 15 \
-            make -C "$KSRC" O="$KOUT" -j"$(nproc)" CC="ccache clang" Image > build1.log 2>&1 || rc=$?
+            make -C "$KSRC" O="$KOUT" -k -j"$(nproc)" CC="ccache clang" Image > build1.log 2>&1 || rc=$?
           echo "stage 1 exit code: $rc (124 = time limit, continue in stage 2)"
           tail -n 20 build1.log
           tail -n 5 res.log
           ccache -s | head -n 12
-          [ "$rc" = 0 ] || [ "$rc" = 124 ] || { tail -n 80 build1.log; exit 1; }
+          # -k keeps compiling after an error, so one run lists every compile error
+          if [ "$rc" != 0 ] && [ "$rc" != 124 ]; then
+            echo "All compile errors:"
+            grep -E "(error|Error)( [0-9]+)?:" build1.log | grep -v "^make" | sort -u | head -n 200
+            tail -n 40 build1.log
+            exit 1
+          fi
 
       - name: Save ccache after stage 1
         if: always() && !inputs.crc_only

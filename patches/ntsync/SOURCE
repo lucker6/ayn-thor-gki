@@ -5,3 +5,7 @@
 # Driver: mainline drivers/misc/ntsync.c (Elizabeth Figura, CodeWeavers) plus a WildKernels
 # workaround that sets /dev/ntsync to 0666 and labels it gpu_device ~2 s after init.
 # Applied in this order; checksums verified by scripts/apply_patches.sh.
+# ntsync_mainline_fixes.patch (2026-12-05): two later mainline fixes, code hunks identical to
+# upstream, include hunk adapted to the WildKernels context:
+#   torvalds/linux 180a232ea780 "ntsync: Honour caller's time namespace for absolute MONOTONIC timeouts"
+#   torvalds/linux 61611481f7b5 "ntsync: reject wait ioctls with zero owner"

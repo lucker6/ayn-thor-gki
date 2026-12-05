@@ -431,7 +431,7 @@ index b16e15b95..99063d982 100644
  
  #endif
 diff --git a/lib/decompress_unlz4.c b/lib/decompress_unlz4.c
-index e6327391b..e0bd98abe 100644
+index 80bd4ea40..e0bd98abe 100644
 --- a/lib/decompress_unlz4.c
 +++ b/lib/decompress_unlz4.c
 @@ -69,7 +69,7 @@ STATIC inline int INIT unlz4(u8 *input, long in_len,
@@ -443,21 +443,21 @@ index e6327391b..e0bd98abe 100644
  		if (!inp) {
  			error("Could not allocate input buffer");
  			goto exit_1;
-@@ -139,8 +139,12 @@ STATIC inline int INIT unlz4(u8 *input, long in_len,
+@@ -139,12 +139,12 @@ STATIC inline int INIT unlz4(u8 *input, long in_len,
  		if (!fill) {
  			inp += 4;
  			size -= 4;
-+			if (chunksize > size) {
-+				error("data corrupted");
-+				goto exit_2;
-+			}
+ 			if (chunksize > size) {
+ 				error("data corrupted");
+ 				goto exit_2;
+ 			}
  		} else {
 -			if (chunksize > LZ4_compressBound(uncomp_chunksize)) {
 +			if (chunksize > LZ4_COMPRESSBOUND(uncomp_chunksize)) {
  				error("chunk length is longer than allocated");
  				goto exit_2;
  			}
-@@ -151,14 +155,16 @@ STATIC inline int INIT unlz4(u8 *input, long in_len,
+@@ -155,14 +155,16 @@ STATIC inline int INIT unlz4(u8 *input, long in_len,
  			}
  		}
  #ifdef PREBOOT
@@ -479,7 +479,7 @@ index e6327391b..e0bd98abe 100644
  #else
  		dest_len = uncomp_chunksize;
  
-@@ -193,6 +199,12 @@ STATIC inline int INIT unlz4(u8 *input, long in_len,
+@@ -197,6 +199,12 @@ STATIC inline int INIT unlz4(u8 *input, long in_len,
  
  exit_3:
  	ret = 0;

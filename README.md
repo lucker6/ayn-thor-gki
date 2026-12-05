@@ -4,7 +4,8 @@ KMI-safe GKI 2.0 kernel (`android13-5.15`, KMI generation 8) for the **AYN Thor*
 (Snapdragon 8 Gen 2 / SM8550 `kalama`) running **stock Android 13**, tuned for gaming,
 emulation (Winlator, DroidDeck, console emulators) and game streaming.
 
-> Status: v1.1.0 – in daily use on the author's Thor (stock Android 13, slot a).
+> Status: v1.1.0 (2026-12-05) – flashed and in daily use on the author's Thor (stock Android 13,
+> slot a) with `thor-tuner` v0.2.0 (zram 6G, `lzo-rle` + zstd recompression).
 
 ## What is in it
 - ACK `android13-5.15` (5.15.223), built with AOSP Clang 24.0.1 (r639965), ThinLTO
@@ -27,14 +28,21 @@ emulation (Winlator, DroidDeck, console emulators) and game streaming.
 | PC games | **`vm.max_map_count` raised** | Games that create very many memory mappings (common under Proton) no longer crash with "out of memory" while plenty of RAM is free |
 | Dual screen / multitasking | **MGLRU** | When RAM gets tight the kernel picks what was really unused longest – meant to keep e.g. the emulator on the top screen and a guide or Discord on the bottom screen loaded (no clean stock comparison measured) |
 | RAM (zram) | **zstd 1.5.7** (was 1.3.1 from 2017) | Same compression, but packing memory is **22 % faster** and unpacking **12 % faster** – switching back to a parked app is quicker |
-| RAM (zram) | **Recompression** (kernel 6.2+ feature, backported) | Apps are swapped out with the fast `lzo-rle`; after 5 minutes unused, the tuner repacks them with zstd in the background. The same data then needs **29 % less RAM** (65 → 46 MiB in the test), i.e. roughly 300 MiB freed per 1 GiB of swapped apps – more apps survive while a Switch or PS2 emulator uses most of the memory. Recently used pages stay in the fast format |
+| RAM (zram) | **Recompression** (kernel 6.2+ feature, backported) | Apps are swapped out with the fast `lzo-rle`; after 5 minutes unused, the tuner repacks them with zstd in the background. The same data then needs **29 % less RAM** (65 → 46 MiB in the test), i.e. roughly 300 MiB freed per 1 GiB of swapped apps – more apps survive while a Switch or PS2 emulator uses most of the memory. Recently used pages stay in the fast format. Live on the Thor: zram 139 → 112 MiB (−19 %) after the first recompression pass |
 | Security | **Baseband-guard** | Even a root app cannot overwrite the modem/bootloader partitions by accident |
 | Root | **KernelSU-Next** | Root and the tuner module without patching `init_boot` |
 
 All numbers were measured on the Thor (`device/baseline/FINDINGS.md`). Measured and **not**
 adopted because they brought nothing measurable: other zstd levels, I/O scheduler
 (bfq/mq-deadline/none within 3 %), transparent huge pages in Skyrim/Winlator, Wi-Fi
-low-latency mode.
+low-latency mode, LZ4 v1.11.1 (decompression is only ~17 % of a zram swap-in, so its faster
+decoder disappears in the noise).
+
+**Best zram combination** (all 5 available algorithms and their pairings, 6 workload models):
+`lzo-rle` + zstd recompression. `lzo` = `lzo-rle`; `lz4` reads fresh pages 5–10 % faster but
+compresses 1–7 % worse; `deflate` compresses at most 1 % better than zstd but writes 4–8× and
+reads 1.6× slower, also as recompression algorithm. There is no newer `lzo-rle`: mainline
+`lib/lzo` has only had safety fixes since 5.15, upstream LZO is still 2.10 (2017).
 
 ## Usable memory by workload (model, measured on the Thor)
 512 MiB samples mixed from real data on the device (app memory, Wine/x86 and ARM64 code,
@@ -62,6 +70,12 @@ swapped and are not part of these numbers. Most of the gain comes from 6G instea
 | `zram_recomp` | zram driver from android15-6.6 (multi-compression, recompression), zram/zsmalloc built in, synchronous swap path kept | on (v1.1.0) |
 | `lz4` | LZ4 v1.11.1 (was 1.8.3/1.7.3), from the lib/lz4 v3 patch series that is still under upstream review | off: works, data intact, but no measurable gain on the Thor |
 
+## Releases
+| Version | Contents |
+|---|---|
+| [v1.1.0](https://github.com/lucker6/ayn-thor-gki/releases/tag/v1.1.0) (current) | + zstd 1.5.7, zram recompression (built-in zram/zsmalloc), `thor-tuner` v0.2.0 |
+| [v1.0.0](https://github.com/lucker6/ayn-thor-gki/releases/tag/v1.0.0) | KernelSU-Next, NTSync, MGLRU, Baseband-guard, `thor-tuner` v0.1.1 |
+
 ## Install (unlocked bootloader, stock Android 13 only)
 1. Back up your own stock `boot` of the active slot first (keep it on your PC).
 2. Check the download: `sha256sum -c SHA256SUMS`.
@@ -76,8 +90,13 @@ Back to stock: `fastboot flash boot_<slot> <your-stock-boot.img>`. Only `boot` i
 - Every assumption is measured on the device first (`device/baseline/`).
 - Stock vendor modules must load unchanged: CI gates check the build against the CRCs
   imported by all 600 stock `.ko` files (`scripts/check_module_crcs.py`).
-- Builds run only in GitHub Actions; every kernel is tested with `fastboot boot` (RAM only)
+- Builds run only in GitHub Actions; before the long build, `scripts/precheck_changed.sh`
+  compiles every changed directory (and every user of a changed header) with `make -k`, so one
+  run reports all compile errors. Every kernel is tested with `fastboot boot` (RAM only)
   before anything is flashed.
+- Benchmarks on the device: `scripts/zram_bench.sh` (fixed sample), `scripts/zram_scenarios.sh`
+  (workload models, any algorithm list), `scripts/zram_workload.sh <package>` (memory of a
+  running app).
 
 ## Key finding
 The AYN stock kernel is **not** a plain Google GKI: it extends `struct mmc_host` and has

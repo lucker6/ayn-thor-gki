@@ -442,3 +442,29 @@ Whole system (theoretical, all partitions open):
   serdev gamepad driver, and patching pservice's 4 GiB /data/swap.img rewrite per boot
   (priority 0 vs. zram 32758, practically unused; wear only).
 - Small practical lever without changes: turn off the second screen while gaming (unmeasured).
+
+## Modem carve-outs freed in vendor_boot (2026-12-07)
+- The Thor SoC is the modem-less variant: socinfo `sku=QCS_KALAMAP-3-AC`, `nmodem_supported=0x0`,
+  `ro.baseband=apq`. There is no modem firmware; qcom_q6v5_pas still tried to boot
+  `4080000.remoteproc-mss` on every boot (`modem.mdt failed with error -2`).
+- The device tree still reserved `mpss_region` (264 MiB) and `mpss_dsm_region` (51 MiB) as
+  `no-map`. ABL passes both ranges as normal RAM in the memory node, so they belong to Linux.
+  Only `remoteproc-mss` references them; dtbo overlay 51 (androidboot.dtbo_idx) does not touch them.
+  Mainline `qcs8550.dtsi` (v6.15) keeps the same reservations, so there is no upstream variant.
+- Kernel 5.15 skips reserved-memory nodes with `status = "disabled"` (drivers/of/fdt.c,
+  `__fdt_scan_reserved_mem`), so no kernel change is needed.
+- `scripts/patch_vendor_boot_dtb.py` sets `status = "disabled"` on both regions and on
+  `remoteproc-mss` in DTB 6 (androidboot.dtb_idx) of `vendor_boot_a` (user override of the
+  vendor_boot rule). Only the DTB block and the header dtb_size change; the edit grows the
+  block by 56 bytes, which fits the 72 spare bytes of its page-aligned slot, so the ramdisk,
+  bootconfig and AVB footer keep their offsets. `q6_mpss_dtb_region` (512 KiB) is left alone
+  because it would not fit.
+- Result: MemTotal 7361620 -> 7683548 kB (+314 MiB), no modem boot attempt, Wi-Fi, audio DSP,
+  speaker EQ, both screens, fan, controls, Bluetooth and charging OK. `scripts/verify_nomodem.sh`
+  wrote and verified 20 x 256 MiB in tmpfs (swap fully cycled): 0 mismatches, no kernel errors.
+- Not changed: camera (8 MiB) and CVP (7 MiB) regions (their drivers are loaded and bound),
+  the Trusted UI VM region (65 MiB, qvirtmgr starts `trustedvm`), and the "reusable" CMA regions
+  (already usable by Android).
+- Command (check `androidboot.dtb_idx` in /proc/bootconfig first; 6 on this device):
+  `scripts/patch_vendor_boot_dtb.py vendor_boot_a.img vendor_boot_a_nomodem.img 6 /reserved-memory/mpss_region@89800000 /reserved-memory/mpss_dsm_region@d4d00000 /soc/remoteproc-mss@04080000`
+- Back to stock: `fastboot flash vendor_boot_a device/backup/vendor_boot_a.img`.

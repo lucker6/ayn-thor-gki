@@ -96,6 +96,12 @@ swapped and are not part of these numbers. Most of the gain comes from 6G instea
 Back to stock: `fastboot flash boot_<slot> <your-stock-boot.img>`. Only `boot` is changed;
 `init_boot`, `vendor_boot`, `dtbo` and `vbmeta` stay stock.
 
+## Optional: free the unused modem memory (vendor_boot)
+The Thor uses the modem-less SoC variant, but its device tree reserves 315 MiB for the modem.
+`scripts/patch_vendor_boot_dtb.py` disables these reservations in your own `vendor_boot` dump
+(+314 MiB MemTotal, measured). This changes `vendor_boot`; back it up first and keep a USB cable
+ready. Details and the exact command: `device/baseline/FINDINGS.md` (modem carve-outs).
+
 ## Approach
 - Every assumption is measured on the device first (`device/baseline/`).
 - Stock vendor modules must load unchanged: CI gates check the build against the CRCs

@@ -438,7 +438,8 @@ Whole system (theoretical, all partitions open):
   Android 13 SurfaceFlinger/gralloc.
 - Rated as no gain: rebuilding vendor_dlkm with Full LTO/PGO, a 6.6+ kernel for mTHP (THP
   already measured without gain; loses AYN dual-screen/fan features), debloating GMS or
-  `cmd package compile -m speed` (RAM not scarce, emulator hot paths are native/JIT), a
+  `cmd package compile -m speed` (emulator hot paths are native/JIT; note: RAM did become scarce
+  for heavy PC games, see "Modem carve-outs freed" and companion/unexpected-keyboard), a
   serdev gamepad driver, and patching pservice's 4 GiB /data/swap.img rewrite per boot
   (priority 0 vs. zram 32758, practically unused; wear only).
 - Small practical lever without changes: turn off the second screen while gaming (unmeasured).

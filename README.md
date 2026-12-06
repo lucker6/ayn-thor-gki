@@ -5,7 +5,7 @@ KMI-safe GKI 2.0 kernel (`android13-5.15`, KMI generation 8) for the **AYN Thor*
 emulation (Winlator, DroidDeck, console emulators) and game streaming.
 
 > Status: v1.2.0 (2026-12-05) – flashed and in daily use on the author's Thor (stock Android 13,
-> slot a) with `thor-tuner` v0.2.0 (zram 6G, `lzo-rle` + zstd recompression).
+> slot a) with `thor-tuner` v0.3.0 (zram 6G, `lzo-rle` + zstd recompression, display saturation 0.8).
 
 ## What is in it
 - ACK `android13-5.15-lts` (5.15.227), built with AOSP Clang 24.0.1 (r639965), ThinLTO
@@ -17,9 +17,13 @@ emulation (Winlator, DroidDeck, console emulators) and game streaming.
 - Baseband-guard LSM (blocks writes to firmware/modem partitions from root shells)
 - zstd 1.5.7 (backport from Linux 6.15) and the android15-6.6 zram driver with recompression
   (zram/zsmalloc built in)
-- `thor-tuner` KernelSU module (v0.2.0): `vm.max_map_count=2147483642`, zram `lzo-rle` with
-  zstd recompression of idle pages, optional zram size and RAM cap
-  (`/data/adb/thor-tuner.conf`); everything else was measured and gave no gain (FINDINGS.md)
+- `thor-tuner` KernelSU module (v0.3.0): `vm.max_map_count=2147483642`, zram `lzo-rle` with
+  zstd recompression of idle pages, optional zram size and RAM cap, optional colour saturation of
+  both screens (`DISPLAY_SATURATION`, replaces the ThorTune app's boot receiver; no app or
+  service runs) (`/data/adb/thor-tuner.conf`); everything else was measured and gave no gain
+  (FINDINGS.md)
+- Speaker EQ without JamesDSP: separate project
+  [thor-speaker-eq](https://github.com/lucker6/thor-speaker-eq)
 
 ## What the improvements do, in practice
 | Area | Improvement | What you notice |
@@ -75,7 +79,8 @@ swapped and are not part of these numbers. Most of the gain comes from 6G instea
 ## Releases
 | Version | Contents |
 |---|---|
-| [v1.2.0](https://github.com/lucker6/ayn-thor-gki/releases/tag/v1.2.0) (current) | 5.15.227 LTS base (400+ stable fixes), NTSync mainline fixes, LZ4 v1.11.1; tuner unchanged |
+| [tuner-v0.3.0](https://github.com/lucker6/ayn-thor-gki/releases/tag/tuner-v0.3.0) | `thor-tuner` only: `DISPLAY_SATURATION` (kernel unchanged, use with v1.2.0) |
+| [v1.2.0](https://github.com/lucker6/ayn-thor-gki/releases/tag/v1.2.0) (current kernel) | 5.15.227 LTS base (400+ stable fixes), NTSync mainline fixes, LZ4 v1.11.1; tuner unchanged |
 | [v1.1.0](https://github.com/lucker6/ayn-thor-gki/releases/tag/v1.1.0) | + zstd 1.5.7, zram recompression (built-in zram/zsmalloc), `thor-tuner` v0.2.0 |
 | [v1.0.0](https://github.com/lucker6/ayn-thor-gki/releases/tag/v1.0.0) | KernelSU-Next, NTSync, MGLRU, Baseband-guard, `thor-tuner` v0.1.1 |
 

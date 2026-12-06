@@ -17,19 +17,42 @@ to_bytes() { echo "$1" | awk '{n=$1+0; u=toupper(substr($1,length($1)))
 # editors may drop the final newline; without it appended keys would merge into the last line
 [ -n "$(tail -c 1 "$CONF")" ] && echo >> "$CONF"
 # append keys that older configs do not have yet (with the shipped defaults)
-for k in ZRAM_SIZE ZRAM_MEM_LIMIT ZRAM_RECOMP_ALGORITHM ZRAM_RECOMP_INTERVAL; do
+for k in ZRAM_SIZE ZRAM_MEM_LIMIT ZRAM_RECOMP_ALGORITHM ZRAM_RECOMP_INTERVAL DISPLAY_SATURATION; do
   grep -q "^$k=" "$CONF" || grep "^$k=" "$MODDIR/thor-tuner.conf" >> "$CONF"
 done
 # raise the old shipped max_map_count default; user-chosen values stay untouched
 sed -i "s/^MAX_MAP_COUNT=$OLD_DEFAULT_MAX_MAP_COUNT\$/MAX_MAP_COUNT=$(sed -n 's/^MAX_MAP_COUNT=//p' "$MODDIR/thor-tuner.conf")/" "$CONF"
 
 MAX_MAP_COUNT=""; ZRAM_ALGORITHM=""; ZRAM_SIZE=""; ZRAM_MEM_LIMIT=""
-ZRAM_RECOMP_ALGORITHM=""; ZRAM_RECOMP_INTERVAL=300
+ZRAM_RECOMP_ALGORITHM=""; ZRAM_RECOMP_INTERVAL=300; DISPLAY_SATURATION=""
 . "$CONF"
 
 until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done
 : > "$LOG"
 log "start, kernel $(uname -r)"
+
+# Display saturation (what ThorTune did at boot): SurfaceFlinger transaction 1022 sets the
+# global saturation; persist.sys.sf.color_saturation is what SurfaceFlinger reads at start.
+# Android's ColorDisplayService writes 1.0/1.1 to both when it applies the colour mode
+# (DisplayTransformManager.applySaturation), so wait (futex, no polling) up to 3 min for such a
+# reset after boot and apply once more.
+SAT_PROP=persist.sys.sf.color_saturation
+set_saturation() {
+  /system/bin/service call SurfaceFlinger 1022 f "$1" >/dev/null && setprop "$SAT_PROP" "$1"
+}
+if [ -n "$DISPLAY_SATURATION" ]; then
+  if echo "$DISPLAY_SATURATION" | awk '{exit !($1 ~ /^[0-9]*\.?[0-9]+$/ && $1 + 0 <= 2)}'; then
+    set_saturation "$DISPLAY_SATURATION" && log "display saturation $DISPLAY_SATURATION"
+    (
+      if /data/adb/ksu/bin/resetprop --timeout 180 -w "$SAT_PROP" "$DISPLAY_SATURATION"; then
+        old=$(getprop "$SAT_PROP")
+        set_saturation "$DISPLAY_SATURATION" && log "display saturation reset to $old by Android, set $DISPLAY_SATURATION again"
+      fi
+    ) </dev/null >/dev/null 2>&1 &
+  else
+    log "DISPLAY_SATURATION=$DISPLAY_SATURATION invalid (0.0-2.0), left unchanged"
+  fi
+fi
 
 if [ -n "$MAX_MAP_COUNT" ]; then
   echo "$MAX_MAP_COUNT" > /proc/sys/vm/max_map_count && log "vm.max_map_count=$(cat /proc/sys/vm/max_map_count)"

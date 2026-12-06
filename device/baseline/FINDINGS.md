@@ -467,4 +467,6 @@ Whole system (theoretical, all partitions open):
   (already usable by Android).
 - Command (check `androidboot.dtb_idx` in /proc/bootconfig first; 6 on this device):
   `scripts/patch_vendor_boot_dtb.py vendor_boot_a.img vendor_boot_a_nomodem.img 6 /reserved-memory/mpss_region@89800000 /reserved-memory/mpss_dsm_region@d4d00000 /soc/remoteproc-mss@04080000`
-- Back to stock: `fastboot flash vendor_boot_a device/backup/vendor_boot_a.img`.
+- Slot b holds an older vendor_boot (only some `qcom,level` values differ in DTB 6); it was patched
+  the same way from its own dump and written to `vendor_boot_b` (readback sha256 verified, not booted).
+- Back to stock: `fastboot flash vendor_boot_a device/backup/vendor_boot_a.img` (slot b: `vendor_boot_b.img`).

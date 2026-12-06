@@ -102,6 +102,12 @@ The Thor uses the modem-less SoC variant, but its device tree reserves 315 MiB f
 (+314 MiB MemTotal, measured). This changes `vendor_boot`; back it up first and keep a USB cable
 ready. Details and the exact command: `device/baseline/FINDINGS.md` (modem carve-outs).
 
+## Recommended keyboard: Unexpected Keyboard
+Gboard keeps 100-200 MB as a protected process. Unexpected Keyboard (F-Droid) needs about
+15 MB and, unlike HeliBoard and Simple Keyboard, works on the lower screen. A compact QWERTZ
+layout and the complete settings are in `companion/unexpected-keyboard/` (manual steps or
+`apply.sh` with root).
+
 ## Approach
 - Every assumption is measured on the device first (`device/baseline/`).
 - Stock vendor modules must load unchanged: CI gates check the build against the CRCs
@@ -125,6 +131,7 @@ SD-card, Wi-Fi, USB and charger modules. See `device/baseline/FINDINGS.md`.
 - `configs/` – config fragments and the config-gate allowlist
 - `patches/` – vendored upstream patches with SHA256SUMS
 - `companion/thor-tuner/` – KernelSU tuner module
+- `companion/unexpected-keyboard/` – recommended keyboard layout and settings
 - `.github/workflows/` – kernel build (`build.yml`), weekly upstream check (`update-check.yml`)
 
 ## Disclaimer

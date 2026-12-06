@@ -17,7 +17,8 @@ to_bytes() { echo "$1" | awk '{n=$1+0; u=toupper(substr($1,length($1)))
 # editors may drop the final newline; without it appended keys would merge into the last line
 [ -n "$(tail -c 1 "$CONF")" ] && echo >> "$CONF"
 # append keys that older configs do not have yet (with the shipped defaults)
-for k in ZRAM_SIZE ZRAM_MEM_LIMIT ZRAM_RECOMP_ALGORITHM ZRAM_RECOMP_INTERVAL DISPLAY_SATURATION; do
+for k in ZRAM_SIZE ZRAM_MEM_LIMIT ZRAM_RECOMP_ALGORITHM ZRAM_RECOMP_INTERVAL DISPLAY_SATURATION \
+         DISPLAY_SATURATION_ACTIVE; do
   grep -q "^$k=" "$CONF" || grep "^$k=" "$MODDIR/thor-tuner.conf" >> "$CONF"
 done
 # raise the old shipped max_map_count default; user-chosen values stay untouched
@@ -31,27 +32,23 @@ until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done
 : > "$LOG"
 log "start, kernel $(uname -r)"
 
-# Display saturation (what ThorTune did at boot): SurfaceFlinger transaction 1022 sets the
-# global saturation; persist.sys.sf.color_saturation is what SurfaceFlinger reads at start.
-# Android's ColorDisplayService writes 1.0/1.1 to both when it applies the colour mode
-# (DisplayTransformManager.applySaturation), so wait (futex, no polling) up to 3 min for such a
-# reset after boot and apply once more.
-SAT_PROP=persist.sys.sf.color_saturation
-set_saturation() {
-  /system/bin/service call SurfaceFlinger 1022 f "$1" >/dev/null && setprop "$SAT_PROP" "$1"
-}
+# Display saturation (what ThorTune did at boot), see saturation.sh. Android's
+# ColorDisplayService writes 1.0/1.1 to SurfaceFlinger and persist.sys.sf.color_saturation when
+# it applies the colour mode (DisplayTransformManager.applySaturation), so wait (property futex,
+# no polling) up to 3 min after boot for such a reset and apply once more if still switched on.
 if [ -n "$DISPLAY_SATURATION" ]; then
-  if echo "$DISPLAY_SATURATION" | awk '{exit !($1 ~ /^[0-9]*\.?[0-9]+$/ && $1 + 0 <= 2)}'; then
-    set_saturation "$DISPLAY_SATURATION" && log "display saturation $DISPLAY_SATURATION"
-    (
-      if /data/adb/ksu/bin/resetprop --timeout 180 -w "$SAT_PROP" "$DISPLAY_SATURATION"; then
-        old=$(getprop "$SAT_PROP")
-        set_saturation "$DISPLAY_SATURATION" && log "display saturation reset to $old by Android, set $DISPLAY_SATURATION again"
-      fi
-    ) </dev/null >/dev/null 2>&1 &
-  else
-    log "DISPLAY_SATURATION=$DISPLAY_SATURATION invalid (0.0-2.0), left unchanged"
-  fi
+  st=$(sh "$MODDIR/saturation.sh" boot)
+  log "display saturation: $st"
+  case "$st" in
+    on*)
+      (
+        if /data/adb/ksu/bin/resetprop --timeout 180 -w persist.sys.sf.color_saturation "$DISPLAY_SATURATION"; then
+          old=$(getprop persist.sys.sf.color_saturation)
+          log "display saturation reset to $old by Android: $(sh "$MODDIR/saturation.sh" boot)"
+        fi
+      ) </dev/null >/dev/null 2>&1 &
+      ;;
+  esac
 fi
 
 if [ -n "$MAX_MAP_COUNT" ]; then

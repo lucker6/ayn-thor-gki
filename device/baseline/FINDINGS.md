@@ -592,5 +592,8 @@ Result, thor-tuner v0.3.3:
   (6 600 rpm) instead of 81-83 C at 60-100 % uncapped. CPU sensor spikes to 82 C did not move the
   fan. After the load: 30 -> 15 % within 5 s, off at <48 C. AYN's app still writes the fan for
   <1 s now and then (visible as single samples); the controller restores its value within 1 s.
-  Not yet verified: re-apply after a performance mode change in AYN's UI
-  (`settings put system performance_mode` alone does not make pservice rewrite the limits).
+  Mode change in AYN's UI (1 -> 2): pservice raised policy3/7 to 2803200/3187200, the profile
+  lowered them again within the same second; the GPU cap stayed. Note: mode 2 pins scaling_min
+  to the maximum, so the cores then sit at the capped clocks permanently; the profile saves the
+  most in mode 1, where the governor still scales. (`settings put system performance_mode`
+  alone does not make pservice rewrite the limits.)

@@ -471,3 +471,43 @@ Whole system (theoretical, all partitions open):
 - Slot b holds an older vendor_boot (only some `qcom,level` values differ in DTB 6); it was patched
   the same way from its own dump and written to `vendor_boot_b` (readback sha256 verified, not booted).
 - Back to stock: `fastboot flash vendor_boot_a device/backup/vendor_boot_a.img` (slot b: `vendor_boot_b.img`).
+
+## RAM options with zstd as the goal (2026-12-08)
+- KGSL page pools (/sys/kernel/debug/kgsl/mempools): 189500 pages (740 MiB) right after
+  gaming, of which 25600 (100 MiB) are reserved; hours later the pool had shrunk on its own to
+  82223 pages. `echo 2 > drop_caches` cut it to the reserve (-221 MiB), MemAvailable unchanged
+  (dentry/inode cache dropped too). The kernel shrinker returns the pool by itself; no tuner
+  action. KGSL process reclaim (QCOM_KGSL_PROCESS_RECLAIM) is compiled out in AYN's kgsl.
+- zstd dictionary pre-test (laptop, python zstandard 0.25): 868 MiB of real non-same-filled
+  zram pages (read-only dd of /dev/block/zram0, sample deleted afterwards), half for training:
+  zstd-3 ratio 5.01; with a 16/64/112 KiB dictionary +0.7/+3.3/+4.7 %; trained on older pages
+  (drift split) +0.2/+2.2/+3.4 %; zstd -1 with dictionary is 8-9 % worse than zstd-3.
+  -> The algorithm_params/dict backport (6.12 backend API) is not worth it.
+- zstd as primary algorithm: final density equals lzo-rle + zstd recompression; it only wins
+  for pages younger than the recompression window, at ~1.75x swap-in cost. Shorter window
+  instead: one recompression pass took 1150 ms, idle marking 40 ms (one thread, 1.1 GiB data).
+  Tuner default ZRAM_RECOMP_INTERVAL 300 -> 60 s (pages repacked after 1-2 min instead of
+  5-10 min; estimate: ~150-200 MiB less zram RAM while a game swaps ~3 GiB in 10 min).
+- SVE/SVE2: not reported by the CPU (no sve in /proc/cpuinfo, no /proc/sys/abi/sve_*), gated
+  above EL1 (Gunyah/TZ); no AYN changelog up to 1.0.0.377 mentions it. Kernel already has
+  CONFIG_ARM64_SVE=y. Not unlockable from boot/vendor_boot.
+- Not pursued (user decision 2026-12-08, effort not worth ~20-30 MiB): zstd dictionary support
+  and a zstd 1.6.0 import with the scalar AArch64 decoder patches (#4413/#4414/#4418, merged
+  2025, part of v1.6.0). No kernel build was made.
+- Other memory found on the device (2026-12-08), not changed:
+  - Unused no-map carve-outs: cdsp_region 32 MiB + q6_cdsp_dtb 0.5 MiB (no cdsp remoteproc;
+    only adsp and spss exist), camera_region 8 MiB (no camera), cvp_region 7 MiB (EVA, camera
+    use); splash_region 43 MiB stays reserved after boot (/proc/iomem). Changing them needs
+    vendor_boot again; the DTB slot has only 16 bytes left, so nodes would have to be removed
+    (fdtrm) instead of disabled, after checking their phandle users.
+  - CMA 616 MiB total, only ~89 MiB held by drivers (mem_dump 48 MiB for memory_dump_v2/cnss2);
+    the rest serves movable pages, so it is not lost. PinnerService pins 133 MiB of code that
+    system_server and the GPU compiler use anyway.
+  - zram writeback (CONFIG_ZRAM_WRITEBACK, off) is the largest remaining system-side lever
+    (estimate 200-400 MiB under game load); /data/swap.img (4 GiB, prio 0) already exists.
+- Reviewed proposal list ("hyper-optimized 5.15" plan), not adopted: le9 (keeps file cache,
+  same idea as the declined min_ttl_ms test), -march/-mtune ISA flags (kernel uses no SIMD
+  registers), Full LTO (declined), arm64 string routines (5.15 memcmp already from Arm
+  optimized-routines 2021), KFENCE (63 objects, ~0.5 MiB), BBRv3/CAKE (declined; BBR only
+  helps the sender), AutoFDO (PGO excluded), zram dedup (~5 % on Android swap, never merged),
+  KSM (needs MADV_MERGEABLE; process-wide merging only in 6.4+).

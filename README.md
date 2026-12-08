@@ -5,7 +5,7 @@ KMI-safe GKI 2.0 kernel (`android13-5.15`, KMI generation 8) for the **AYN Thor*
 emulation (Winlator, DroidDeck, console emulators) and game streaming.
 
 > Status: v1.2.0 (2026-12-05) – flashed and in daily use on the author's Thor (stock Android 13,
-> slot a) with `thor-tuner` v0.3.1 (zram 6G, `lzo-rle` + zstd recompression, display saturation 0.8).
+> slot a) with `thor-tuner` v0.3.2 (zram 6G, `lzo-rle` + zstd recompression, display saturation 0.8).
 
 ## What is in it
 - ACK `android13-5.15-lts` (5.15.227), built with AOSP Clang 24.0.1 (r639965), ThinLTO
@@ -17,7 +17,7 @@ emulation (Winlator, DroidDeck, console emulators) and game streaming.
 - Baseband-guard LSM (blocks writes to firmware/modem partitions from root shells)
 - zstd 1.5.7 (backport from Linux 6.15) and the android15-6.6 zram driver with recompression
   (zram/zsmalloc built in)
-- `thor-tuner` KernelSU module (v0.3.1): `vm.max_map_count=2147483642`, zram `lzo-rle` with
+- `thor-tuner` KernelSU module (v0.3.2): `vm.max_map_count=2147483642`, zram `lzo-rle` with
   zstd recompression of idle pages, optional zram size and RAM cap, optional colour saturation of
   both screens (`DISPLAY_SATURATION`, replaces the ThorTune app's boot receiver; no app or
   service runs; switchable with the "Saturation" tile of
@@ -80,6 +80,7 @@ swapped and are not part of these numbers. Most of the gain comes from 6G instea
 ## Releases
 | Version | Contents |
 |---|---|
+| [tuner-v0.3.2](https://github.com/lucker6/ayn-thor-gki/releases/tag/tuner-v0.3.2) | `thor-tuner` only: zram recompression after 60 s instead of 300 s (new default) |
 | [tuner-v0.3.1](https://github.com/lucker6/ayn-thor-gki/releases/tag/tuner-v0.3.1) | `thor-tuner` only: `saturation.sh` + `DISPLAY_SATURATION_ACTIVE` for the quick settings tile |
 | [tuner-v0.3.0](https://github.com/lucker6/ayn-thor-gki/releases/tag/tuner-v0.3.0) | `thor-tuner` only: `DISPLAY_SATURATION` (kernel unchanged, use with v1.2.0) |
 | [v1.2.0](https://github.com/lucker6/ayn-thor-gki/releases/tag/v1.2.0) (current kernel) | 5.15.227 LTS base (400+ stable fixes), NTSync mainline fixes, LZ4 v1.11.1; tuner unchanged |

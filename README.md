@@ -5,7 +5,7 @@ KMI-safe GKI 2.0 kernel (`android13-5.15`, KMI generation 8) for the **AYN Thor*
 emulation (Winlator, DroidDeck, console emulators) and game streaming.
 
 > Status: v1.2.0 (2026-12-05) – flashed and in daily use on the author's Thor (stock Android 13,
-> slot a) with `thor-tuner` v0.3.2 (zram 6G, `lzo-rle` + zstd recompression, display saturation 0.8).
+> slot a) with `thor-tuner` v0.3.1 (zram 6G, `lzo-rle` + zstd recompression, display saturation 0.8).
 
 ## What is in it
 - ACK `android13-5.15-lts` (5.15.227), built with AOSP Clang 24.0.1 (r639965), ThinLTO

@@ -19,7 +19,8 @@ to_bytes() { echo "$1" | awk '{n=$1+0; u=toupper(substr($1,length($1)))
 # append keys that older configs do not have yet (with the shipped defaults)
 for k in ZRAM_SIZE ZRAM_MEM_LIMIT ZRAM_RECOMP_ALGORITHM ZRAM_RECOMP_INTERVAL DISPLAY_SATURATION \
          DISPLAY_SATURATION_ACTIVE FAN_CURVE FAN_OFF_BELOW FAN_HYSTERESIS_K FAN_HOLD_S \
-         FAN_CONTROL_ACTIVE EFFICIENCY_CPU_MAX EFFICIENCY_GPU_MAX_MHZ EFFICIENCY_ACTIVE; do
+         FAN_CONTROL_ACTIVE EFFICIENCY_CPU_MAX EFFICIENCY_GPU_MAX_MHZ EFFICIENCY_MAX_CPU_MAX \
+         EFFICIENCY_MAX_GPU_MAX_MHZ EFFICIENCY_ACTIVE; do
   grep -q "^$k=" "$CONF" || grep "^$k=" "$MODDIR/thor-tuner.conf" >> "$CONF"
 done
 # raise the old shipped max_map_count default; user-chosen values stay untouched
@@ -27,7 +28,8 @@ sed -i "s/^MAX_MAP_COUNT=$OLD_DEFAULT_MAX_MAP_COUNT\$/MAX_MAP_COUNT=$(sed -n 's/
 
 MAX_MAP_COUNT=""; ZRAM_ALGORITHM=""; ZRAM_SIZE=""; ZRAM_MEM_LIMIT=""
 ZRAM_RECOMP_ALGORITHM=""; ZRAM_RECOMP_INTERVAL=60; DISPLAY_SATURATION=""
-FAN_CURVE=""; EFFICIENCY_CPU_MAX=""; EFFICIENCY_GPU_MAX_MHZ=""
+FAN_CURVE=""; EFFICIENCY_CPU_MAX=""; EFFICIENCY_GPU_MAX_MHZ=""; EFFICIENCY_MAX_CPU_MAX=""
+EFFICIENCY_MAX_GPU_MAX_MHZ=""
 . "$CONF"
 
 until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done
@@ -134,8 +136,8 @@ watchdog() {  # script name
   ) </dev/null >/dev/null 2>&1 &
 }
 [ -n "$FAN_CURVE" ] && watchdog fan.sh && log "fan controller: $(sh "$MODDIR/fan.sh" status) ($FAN_CURVE)"
-if [ -n "$EFFICIENCY_CPU_MAX$EFFICIENCY_GPU_MAX_MHZ" ]; then
+if [ -n "$EFFICIENCY_CPU_MAX$EFFICIENCY_GPU_MAX_MHZ$EFFICIENCY_MAX_CPU_MAX$EFFICIENCY_MAX_GPU_MAX_MHZ" ]; then
   watchdog efficiency.sh
-  log "efficiency profile: $(sh "$MODDIR/efficiency.sh" status) (cpu $EFFICIENCY_CPU_MAX, gpu ${EFFICIENCY_GPU_MAX_MHZ:-uncapped} MHz)"
+  log "efficiency profile: $(sh "$MODDIR/efficiency.sh" status) (eco: cpu $EFFICIENCY_CPU_MAX, gpu ${EFFICIENCY_GPU_MAX_MHZ:-uncapped} MHz; max: cpu $EFFICIENCY_MAX_CPU_MAX, gpu ${EFFICIENCY_MAX_GPU_MAX_MHZ:-uncapped} MHz)"
 fi
 log "done"

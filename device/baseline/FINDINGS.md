@@ -597,3 +597,8 @@ Result, thor-tuner v0.3.3:
   to the maximum, so the cores then sit at the capped clocks permanently; the profile saves the
   most in mode 1, where the governor still scales. (`settings put system performance_mode`
   alone does not make pservice rewrite the limits.)
+- v0.3.4 adds a second profile "max" at the measured performance-per-watt optimum (policy3
+  1920000, policy7 2092800, GPU 401 MHz); `efficiency.sh toggle` cycles off -> eco -> max -> off
+  (quick settings tiles "Fan curve" and "Efficiency" in Thor Tiles, lucker6/thor-speaker-eq
+  v0.2.1). Verified on the device: each step sets/restores the limits (AYN mode values
+  2803200/3187200/680 back when off).

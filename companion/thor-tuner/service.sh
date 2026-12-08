@@ -18,7 +18,8 @@ to_bytes() { echo "$1" | awk '{n=$1+0; u=toupper(substr($1,length($1)))
 [ -n "$(tail -c 1 "$CONF")" ] && echo >> "$CONF"
 # append keys that older configs do not have yet (with the shipped defaults)
 for k in ZRAM_SIZE ZRAM_MEM_LIMIT ZRAM_RECOMP_ALGORITHM ZRAM_RECOMP_INTERVAL DISPLAY_SATURATION \
-         DISPLAY_SATURATION_ACTIVE; do
+         DISPLAY_SATURATION_ACTIVE FAN_CURVE FAN_OFF_BELOW FAN_HYSTERESIS_K FAN_HOLD_S \
+         FAN_CONTROL_ACTIVE EFFICIENCY_CPU_MAX EFFICIENCY_GPU_MAX_MHZ EFFICIENCY_ACTIVE; do
   grep -q "^$k=" "$CONF" || grep "^$k=" "$MODDIR/thor-tuner.conf" >> "$CONF"
 done
 # raise the old shipped max_map_count default; user-chosen values stay untouched
@@ -26,6 +27,7 @@ sed -i "s/^MAX_MAP_COUNT=$OLD_DEFAULT_MAX_MAP_COUNT\$/MAX_MAP_COUNT=$(sed -n 's/
 
 MAX_MAP_COUNT=""; ZRAM_ALGORITHM=""; ZRAM_SIZE=""; ZRAM_MEM_LIMIT=""
 ZRAM_RECOMP_ALGORITHM=""; ZRAM_RECOMP_INTERVAL=60; DISPLAY_SATURATION=""
+FAN_CURVE=""; EFFICIENCY_CPU_MAX=""; EFFICIENCY_GPU_MAX_MHZ=""
 . "$CONF"
 
 until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done
@@ -117,5 +119,23 @@ if [ -e "$Z/recompress" ] && [ -n "$(sed -n 's/.*\[\(.*\)\].*/\1/p' "$Z/recomp_a
     done
   ) </dev/null >/dev/null 2>&1 &
   log "recompression every ${ZRAM_RECOMP_INTERVAL}s with $(sed -n 's/.*\[\(.*\)\].*/\1/p' "$Z/recomp_algorithm")"
+fi
+# fan controller and efficiency profile, each restarted by a watchdog if it dies; exit 3 means
+# not configured. A dead fan controller hands the fan back to AYN until it runs again.
+watchdog() {  # script name
+  (
+    while :; do
+      sh "$MODDIR/$1" run; rc=$?
+      [ $rc = 3 ] && break
+      [ "$1" = fan.sh ] && chmod 0666 /sys/class/gpio5_pwm2/state /sys/class/gpio5_pwm2/duty
+      log "$1 exited ($rc), restart in 10 s"
+      sleep 10
+    done
+  ) </dev/null >/dev/null 2>&1 &
+}
+[ -n "$FAN_CURVE" ] && watchdog fan.sh && log "fan controller: $(sh "$MODDIR/fan.sh" status) ($FAN_CURVE)"
+if [ -n "$EFFICIENCY_CPU_MAX$EFFICIENCY_GPU_MAX_MHZ" ]; then
+  watchdog efficiency.sh
+  log "efficiency profile: $(sh "$MODDIR/efficiency.sh" status) (cpu $EFFICIENCY_CPU_MAX, gpu ${EFFICIENCY_GPU_MAX_MHZ:-uncapped} MHz)"
 fi
 log "done"

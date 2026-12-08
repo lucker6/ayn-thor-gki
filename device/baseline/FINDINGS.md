@@ -511,3 +511,86 @@ Whole system (theoretical, all partitions open):
   optimized-routines 2021), KFENCE (63 objects, ~0.5 MiB), BBRv3/CAKE (declined; BBR only
   helps the sender), AutoFDO (PGO excluded), zram dedup (~5 % on Android swap, never merged),
   KSM (needs MADV_MERGEABLE; process-wide merging only in 6.4+).
+
+## Fan curve and efficiency point, measured (2026-12-08)
+
+Setup: AYN's own stress services (`com.odin.settings/com.ro.settings.service.test.CpuStressService`
+and `GPUStressService`, started as root with `am start-foreground-service`), on battery (power =
+`current_now` x `voltage_now`, 1 Hz), AYN performance mode 1, fan driven through
+`/sys/class/gpio5_pwm2/{state,duty}` (duty of period 50000). Scripts and raw CSVs are not committed.
+
+Pitfalls found on the way:
+- AYN's settings app (system uid) rewrites the fan every few seconds, switches it off when the lid
+  is closed or the screen goes off, and makes `state`/`duty` mode 0666 again. `chmod 0644` alone is
+  not enough; the controller re-asserts its value and re-locks the files.
+- `kgsl-3d0/max_pwrlevel`/`min_pwrlevel` are read-only (0444); `max_clock_mhz` caps the GPU
+  (verified: gpuclk follows 220...680 MHz).
+- core_ctl parks cpu6/cpu7 when idle; sched_setaffinity to only parked CPUs returns EINVAL
+  (toybox `taskset 80`). For pinned tests set `cpu3/core_ctl/min_cpus=4`, `cpu7/core_ctl/min_cpus=1`.
+- The CPU hotspot sensors (cpu-1-*) jump by ~30 K within 1 s under load and show single-sample
+  spikes to ~95 C during a GPU-only load; a fan controller must filter them.
+
+Fan, CPU+GPU full load (~12-14 W): even at 100 % (14 400 rpm) the GPU reached 90 C after ~4 min
+(CPU hotspot 95 C, xo-therm 60 C). This load is not sustainable on the Thor at any fan speed.
+
+Fan, GPU-only load at 680 MHz (game-like, ~7-8 W), ~4 min per step:
+
+| duty | rpm | GPU max | xo-therm |
+|---|---|---|---|
+| 100 % | 14 400 | 82.8 C | 55.5 C |
+| 60 % | 10 900 | 83.2 C | 58.0 C |
+| 40 % | 8 500 | 87.6 C | 61.5 C |
+| 25 % | 6 300 | 89+ C, still rising (abort) | 65 C |
+
+Above 60 % the fan buys ~0-2 K; below 40 % the GPU does not reach equilibrium below its 95 C trip.
+Rates: GPU-only load without fan +0.4 K/s (63 -> 79 C in 42 s); after the load stops, 100 % fan
+cools 89 -> 58 C in 14 s, so short pauses drop the temperature fast (hence a hold time).
+
+Efficiency (fan 60 %, one-minute steps, dynamic power = total - 1.44 W idle). CPU work = sha256 of
+16 MiB in tmpfs, one pinned worker per core of the cluster:
+
+| cluster cap | work/s | dyn W | work/J |
+|---|---|---|---|
+| policy0 x3 @ 1228800 | 33.9 | 0.80 | 42 |
+| policy0 x3 @ 2016000 | 53.7 | 1.32 | 41 |
+| policy3 x4 @ 1536000 | 107 | 1.90 | 56 |
+| x4 @ 1920000 | 127 | 2.30 | 55 |
+| x4 @ 2323200 | 147 | 2.83 | 52 |
+| x4 @ 2707200 | 166 | 3.96 | 42 |
+| x4 @ 2803200 | 171 | 3.98 | 43 |
+| policy7 x1 @ 2092800 | 41.9 | 1.52 | 28 |
+| policy7 x1 @ 2841600 | 53.3 | 2.07 | 26 |
+| policy7 x1 @ 3187200 | 58.6 | 4.65 | 13 |
+
+GPU (AYN GPU stress, 99 % busy; performance proxy = clock x busy, i.e. assumes clock-bound work):
+
+| cap MHz | dyn W | perf/W | GPU max after 1 min |
+|---|---|---|---|
+| 220 | 1.39 | 156 | 52.8 C |
+| 401 | 2.37 | 168 | 58.0 C |
+| 475 | 3.51 | 134 | 62.7 C |
+| 550 | 4.05 | 134 | 69.8 C |
+| 615 | 4.71 | 129 | 72.6 C |
+| 680 | 5.74 | 117 | 80.5 C |
+
+Knees: the 4-core cluster above 2323200 (+16 % work for +41 % power), the prime core above 2841600
+(+10 % for +125 %; at the 3187200 step the core averaged only 2.7 GHz, so this point is uncertain), the GPU above 550 MHz (+24 % clock for +42 % power; 401 MHz is the absolute
+perf/W optimum but costs 41 % of the clock). policy0 (3 small cores) is flat (no cap).
+
+Result, thor-tuner v0.3.3:
+- `fan.sh` (zcfan logic, https://github.com/cdown/zcfan): hottest CPU/GPU sensor, lower of two
+  consecutive readings (spike filter), levels `55:15 62:20 68:30 74:40 79:60 84:80 88:100`
+  (C:duty %), up at once, down only 4 K below the level's trip point after 15 s at that level,
+  off below 48 C (on again at 55 C), unreadable sensor = 100 %, 1 s poll with shell builtins,
+  re-asserts after AYN interference, watchdog restart, hands the fan back to AYN when switched off.
+- `efficiency.sh`: caps policy3 2323200, policy7 2841600, GPU 550 MHz; only lowers limits and
+  re-applies them every 5 s after AYN performance mode changes; off restores AYN's limits.
+- Both default off in the shipped config; switch with `fan.sh on|off|toggle` and
+  `efficiency.sh on|off|toggle`.
+- Verified on the device (2026-12-09, both active, GPU stress 4 min): fan 0 -> 15 % at 57 C,
+  20 % at 62 C, 30 % at 68 C; with the 550 MHz cap the GPU settled at ~68 C at 30 % duty
+  (6 600 rpm) instead of 81-83 C at 60-100 % uncapped. CPU sensor spikes to 82 C did not move the
+  fan. After the load: 30 -> 15 % within 5 s, off at <48 C. AYN's app still writes the fan for
+  <1 s now and then (visible as single samples); the controller restores its value within 1 s.
+  Not yet verified: re-apply after a performance mode change in AYN's UI
+  (`settings put system performance_mode` alone does not make pservice rewrite the limits).

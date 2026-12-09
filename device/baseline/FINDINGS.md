@@ -602,3 +602,80 @@ Result, thor-tuner v0.3.3:
   (quick settings tiles "Fan curve" and "Efficiency" in Thor Tiles, lucker6/thor-speaker-eq
   v0.2.1). Verified on the device: each step sets/restores the limits (AYN mode values
   2803200/3187200/680 back when off).
+
+## Review of 32 community projects (2026-12-09)
+
+Source: a user-supplied list (AI-written). All 32 repositories exist; code read at their HEAD on
+2026-12-09 (e.g. ayn-thor-guard 6c1a46c, AynRamScript 131b756, ClusterTune eaa4f55, armada
+2f002dc, pocknix-os d140cda). Device checks read-only unless stated. Corrections to the list:
+"pservice caps the GPU at 401 MHz" was our own "max" efficiency profile; zram held 8.5 MiB of
+huge pages (mm_stat), not 2.04 GiB; TurnipZ's +15-49 % compare TurnipZ v0.3.0 with v0.5.0 docked
+at 1620p/3240p, not other drivers (no source in the repo, only release zips).
+
+lmkd kill line (from AynRamScript research/lmkd/ANALYSIS.md, QTI lmkd LA.QSSI.13.0.r1-10700):
+- CRITICAL_KILL needs a 70 ms full PSI stall (perfconfigstore `nstrat_psi_complete_ms=70`) and
+  free pages < `nstrat_wmark_boost_factor` (4) x (highest zone high watermark + protection);
+  cache is never counted (`cache_percent` unset). Kills go down to adj 50.
+- Thor (8 GB, one Normal zone): high = 24408 pages -> line = 4 x 24408 x 4 KiB = 381 MiB.
+  The watermark comes from Android: system_server sets `sys.sysctl.extra_free_kbytes=24300`
+  (from the display size), init runs /system/bin/extra_free_kbytes.sh -> watermark_scale_factor
+  56 (kernel default 10 would give ~105 MiB).
+- Measured: 41 kills since boot, all in the first 40 s after boot, down to adj 100 (visible),
+  with 3-4.4 GiB file cache and 5.6 GiB swap free. None during use in the next 7.5 h.
+- iReported504/ayn-thor-guard sets `device_config lmkd_native use_new_strategy=false` and
+  `critical=201` (reload via kill_timeout_ms). Checked in AOSP android13 lmkd.cpp: the old
+  strategy (mp_event_common) kills at level_oomadj[level]; critical=201 spares adj <= 200
+  (visible apps on both screens). Reversible; not tested here (lmkd tuning declined 2026-12-05,
+  revisit only if games are closed during play). Its Underclock refuses non-stock kernels; its
+  Sound part would stack with thor-speaker-eq.
+- Lowering watermark_scale_factor would lower the line but wakes kswapd later (longer stalls);
+  pocknix's Linux value 125 would raise the line to ~1.5 GiB on Android. Not adopted.
+
+dma-buf page pools, measured 2026-12-09 (launcher in front, KernelSU root):
+| Step | pools | MemFree | MemAvailable | Cached |
+|---|---|---|---|---|
+| before | 382 MiB | 182 MiB | 5412 MiB | 4554 MiB |
+| `drop_caches=2` (0.4 s) | 0 | 2789 MiB | 5433 MiB | 2784 MiB |
+| `compact_memory` | 0 | 2790 MiB | 5435 MiB | 2784 MiB |
+| `drop_caches=1` | 0 | 4416 MiB | 5439 MiB | 1179 MiB |
+- The pools have a shrinker: `drop_caches=2` empties them, so kswapd also reclaims them under
+  pressure. They are counted neither in MemAvailable (+21 MiB only) nor as free by lmkd.
+- `drop_caches=2` is not cache-neutral: evicting inodes also dropped 1.77 GiB of page cache.
+  5.15 has no per-shrinker control, so a pool cleanup always costs file cache. Still 0 MiB after
+  45 s idle; refill happens when a game allocates and frees GPU memory.
+- Possible use: one cleanup after a game exits (as AynRamScript 8.3 does), so the next game
+  starts with ~400 MiB more free pages above lmkd's line. Benefit during play unproven.
+
+ART GC (userfaultfd / CMC):
+- The firmware's ART is the Android 13 one: android13-release has no mark_compact.cc, so no
+  CMC. All APEXes are flattened (`ro.apex.updatable` empty, /system/apex/* are directories), so
+  the device gets no Mainline/Play module updates at all. Fawrz/Thrawl's `enable_uffd_gc_2` flag
+  does nothing here.
+- android14-release ART needs kernel >= 5.13 for MREMAP_DONTUNMAP (5.15 is fine) and is gated by
+  `ro.dalvik.vm.enable_uffd_gc` / `persist.device_config.runtime_native_boot.enable_uffd_gc`.
+  A retrofit would mean replacing the whole flattened ART (framework ABI, boot image, odrefresh)
+  through a root mount before zygote: bootloop risk. Gain is bounded by the Java heaps:
+  Dalvik PSS 143 MiB over all processes at idle; emulators allocate mostly native/GPU memory.
+  Not pursued.
+
+Other results:
+- Battery: under the 80 % limit the gauge's charge_full drifts up (AsgardOS measured ~50 mAh per
+  day); this device reads 6230 mAh vs 5938 mAh design. A full charge now and then re-anchors it.
+  AYN already offers the 80 % limit and bypass charging (`is_charging_separation`).
+- Underclock values of ClusterTune, pocknix and Thor Guard (e.g. 2323200 / 2092800) match our
+  measured efficiency points.
+- KonaBess repacks vendor_boot: back up the current vendor_boot_a (modem carve-out
+  patch) first; the DTB slot has 16 bytes left. KonaBess-Configs for 8 Gen 2 target phone SKUs
+  (719 MHz table); the Thor has 9 levels up to 680 MHz.
+- Vela (FSR 4 on the NPU) uses QNN HTP v73 over FastRPC on the cDSP: keep the cdsp carve-out.
+- armada-turnip carries A740 patches with provenance (e.g. sparse-sync workaround for A740
+  translation-fault storms, dp4acc const src); an AdrenoTools build with them would be possible.
+- AYN PServer (`PServerBinder`, root, u:r:pservice:s0) accepts commands from any app without a
+  caller check (ClusterTune docs); SELinux is permissive on the stock firmware.
+- Pulse, ClusterTune and Encore also write CPU limits: do not run them together with the
+  efficiency profile.
+- Not applicable: SmoreTweaks (replaces pservice, modules, GMU firmware; patches vendor_boot by
+  sed on a hex dump), LMKD-Killer (thresholds of the unused PSI path, persistent device_config),
+  Thrawl/zram-swap-manager/SwapBoost (swap priorities already right: zram 32758, swap.img 0),
+  zram-lkm (declined), Encore (no sched_lib on this WALT), mainline kernel patches of
+  pocknix/armada/AsgardOS (ufs-qcom is a vendor module here), Linux distributions as a base.

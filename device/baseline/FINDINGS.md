@@ -801,3 +801,30 @@ Only README.md and "AYN Thor Audio Fix.tar" = a JamesDSP 1.6.14 preset: GraphicE
 Joey's curve used by thor-speaker-eq, stereo widener width 2.0, post gain +15 dB, limiter
 -0.1 dB; the only difference is the limiter release (60 ms vs. 500 ms in Joey's preset).
 Nothing to adopt without a listening test.
+
+## zstd 1.6.0 and lz4k modules, RAM boot test (2026-12-09)
+- Test kernel run 48291470245 (build inputs zstd=1.6.0, zram_lkm=on; 5.15.227-android13-8-g853bf5e04295,
+  boot.img sha256 de28b638...), started with `fastboot boot`, nothing flashed. Gates PASS; checks OK:
+  no CFI or new module errors (the glink_touch symbols are missing on stock too), Wi-Fi with IP,
+  both displays, no modem, MemTotal 7683552 kB, verify_nomodem.sh 5 GiB memory test PASS.
+- lz4k/lz4kd/lz4k_oplus (misaka5202/zram-lkm v0.1.7 built against this kernel, 32 __versions
+  entries each) load and register as crypto algorithms; zram accepts them.
+- zram_bench.sh, same 522 MiB sample (sha256 2526479c...), 7 rounds, averages:
+
+  | Kernel | Algorithm | Ratio | Write | Read |
+  |---|---|---|---|---|
+  | v1.2.0 (zstd 1.5.7) | lzo-rle | 2.73 | 1212 ms | 398 ms |
+  | v1.2.0 (zstd 1.5.7) | zstd | 3.87 | 1799 ms | 600 ms |
+  | test (zstd 1.6.0), settled | lzo-rle | 2.73 | 1352 ms | 399 ms |
+  | test (zstd 1.6.0), settled | zstd | 3.87 | 1879 ms | 610 ms |
+  | test, first run after boot | lz4k | 2.62 | 1374 ms | 357 ms |
+  | test, first run after boot | lz4kd | 2.63 | 1377 ms | 347 ms |
+  | test, first run after boot | lz4k_oplus | 2.58 | 1376 ms | 348 ms |
+
+- zstd 1.6.0: same ratio; relative to the lzo-rle control on each kernel (write +12 %, read 0 %)
+  zstd writes ~7 % faster and reads ~2 % slower, i.e. within the noise of a cross-boot
+  comparison. No measurable gain; its value is the security fixes (CVE-2026-124851 and others,
+  mostly in streaming/dictionary/multithreaded code the kernel does not use). Build input stays
+  available, default stays 1.5.7.
+- lz4k family: 4-5 % worse ratio than lzo-rle (less RAM, not more), ~10 % faster reads.
+  Not useful for the RAM goal; not adopted.

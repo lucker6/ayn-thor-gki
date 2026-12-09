@@ -23,10 +23,14 @@ make -C "$KSRC" O="$KOUT" modules_prepare > "$OUT/build.log" 2>&1 || { tail -n 4
 ok=0
 for m in lz4k lz4kd lz4k_oplus; do
   echo "=== $m" | tee -a "$OUT/build.log"
-  if make -C "$KSRC" O="$KOUT" M="$W/src/extra/$m" -j"$(nproc)" modules >> "$OUT/build.log" 2>&1 \
+  # these vendor sources are written for C99 (declarations after statements); 5.15 builds gnu89
+  # with -Werror, so only that warning class is relaxed, for these modules only
+  if make -k -C "$KSRC" O="$KOUT" M="$W/src/extra/$m" -j"$(nproc)" \
+       KCFLAGS="${KCFLAGS:-} -Wno-declaration-after-statement" modules >> "$OUT/build.log" 2>&1 \
      && [ -f "$W/src/extra/$m/$m.ko" ]; then
     ko="$W/src/extra/$m/$m.ko"
-    nver=$(llvm-readelf -x __versions "$ko" 2>/dev/null | grep -c '^  0x')
+    # llvm-readelf prints hex rows as "0x00000000 ...", GNU readelf indents them
+    nver=$(llvm-readelf -x __versions "$ko" 2>/dev/null | grep -c '^ *0x[0-9a-f]\{8\} ')
     [ "$nver" -gt 0 ] || { echo "$m: no __versions section" | tee -a "$OUT/build.log"; continue; }
     llvm-strip --strip-debug -o "$OUT/$m.ko" "$ko"
     { echo "# $m"; llvm-nm -u "$ko" | awk '{print $2}' | sort -u; } >> "$OUT/undefined_symbols.txt"

@@ -707,12 +707,19 @@ from the `killinfo` events (fields uid, adj, minadj, rss, reason; QTI reason cod
   starts (post-fs-data 2.85 s, perf-hal-2-3 3.43 s), but lmkd starts at 1.57 s, so service.sh
   reloads lmkd once (kill_timeout_ms toggle) when the copy is mounted.
 - Quick settings tile "Keep visible apps" in Thor Tiles 0.2.2 (lucker6/thor-speaker-eq).
+- A list inside the quick settings panel like AYN's "performancemode" tile is not possible for an
+  app: that tile is built into AYN's SystemUI, and for app tiles Android 13 collapses the panel
+  whenever `TileService.showDialog()` is used (`mHost.forceCollapsePanels()` in
+  SystemUI TileServices.onShowDialog, android13-release).
 
 ### AYN PServer (no root needed)
 - `service call PServerBinder ...` from adb fails ("does not exist"): the binder has no
   interface descriptor, which `service call` needs. Apps use raw `IBinder.transact(0, ...)` with
-  `writeStringArray({command, "1"})`; with "1" the output comes back as a byte array (as
-  SmoreTweaks/ClusterTune do). Commands run as root in `u:r:pservice:s0`; on this firmware
+  `writeStringArray({command, "1"})`; with "1" **only the first line** of the output comes back
+  as a byte array (measured with an app_process test client: "echo a; echo b" returns "a\n";
+  a 13.9 KB single line and a 300-byte command go through). Thor Tiles 0.2.2 appended the exit
+  code on a second line and therefore showed an error on every tap although the command ran;
+  fixed in f7d7cec by packing "<rc>\036<output, newlines as \037>" into one line. Commands run as root in `u:r:pservice:s0`; on this firmware
   SELinux is permissive, so the avc denials (adb_data_file, device_config_service) are only
   logged. On an enforcing firmware these commands would fail.
 - Thor Tiles 0.2.2 uses PServer first (else KernelSU su, never both for one command) and starts
@@ -746,8 +753,17 @@ from the `killinfo` events (fields uid, adj, minadj, rss, reason; QTI reason cod
   (mesh emulation), 0021 (half-wave), 0025, 0027, 0028 apply in sequence to R1's Mesa
   f28352d1 without rejects: 4 hunks with fuzz (0020: 3, 0027: 1), the rest exact or offset.
   On armada's own Mesa they apply without fuzz. Whether 0001 matters on KGSL is unverified.
-- A combined build is feasible: StevenMXZ's Android/KGSL recipe + armada's A740 patches, on
-  either Mesa base; not built yet.
+- Age: the armada patch files were added 2026-11-29..2026-12-08 (GitHub history of
+  packages/armada-turnip/patches), based on WinNative-Emu/Drivers c71f600, Vauzi-17/710
+  6828465, batocera and armada's own work (0012, 0019, 0025, 0027 tested on A740), on Mesa of
+  2026-12-04. R1 (Mesa 2026-10-19) is older than all of them. StevenMXZ's later A8XX-only
+  scoping of mesh/half-wave (a8xx/0002, 2026-11-30) carries no stated reason.
+- Test builds (manual workflows turnip.yml / vkd3d.yml, drivers/): Turnip = StevenMXZ's
+  Android/KGSL recipe without the D32S8 revert + the ten armada patches, on armada's Mesa and on
+  R1's Mesa (patch and NDK-fix steps checked locally on both trees); vkd3d-proton v3.2 + armada's
+  two vkd3d patches (both apply unchanged), x64/x86/arm64x as Winlator .wcp (tar.zst with
+  profile.json, system32/, syswow64/, format read from the installed contents and
+  Arihany/WinlatorWCPHub packing.sh).
 
 ### AYN-Thor-Tweaks (ItsRetroPup @813412c)
 Only README.md and "AYN Thor Audio Fix.tar" = a JamesDSP 1.6.14 preset: GraphicEQ identical to

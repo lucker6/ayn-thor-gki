@@ -1,0 +1,13 @@
+# Pinned inputs of drivers/vkd3d/build.sh (sourced by bash). Checked 2026-12-09.
+VKD3D_REPO=https://github.com/HansKristian-Work/vkd3d-proton.git
+VKD3D_TAG=v3.2
+VKD3D_COMMIT=16ff748bd71a8662ac993fdf66f79370357608c4
+# armada-os/armada packages/armada-proton/patches/vkd3d-proton (both apply to v3.2 unchanged).
+ARMADA_COMMIT=2f002dc79eb74f3c172fed2b2ef983b522254d98
+ARMADA_PATCHES="
+12a3c4459789dfeeb5b0e3c34ec28c8bd98760470319bfd4182cb17c1ead26b4 0001-vkd3d-Grant-up-to-feature-level-12_2-on-Turnip.patch
+60531ed4b37e20b6aea93dca650380f2e18d6ef5ce3aa4cb3d39f89107b33c8a 0002-vkd3d-Enable-fair-scheduling-for-UE5-Nanite-culling.patch
+"
+# llvm-mingw as used by vkd3d-proton's own artifacts.yml at v3.2 (sha256 = GitHub asset digest).
+LLVM_MINGW_URL=https://github.com/mstorsjo/llvm-mingw/releases/download/20260908/llvm-mingw-20260908-ucrt-ubuntu-22.04-x86_64.tar.xz
+LLVM_MINGW_SHA256=2258c745e3155870c80793f3e8c80b28fbde11b9ff73c4c78783635b3440b092

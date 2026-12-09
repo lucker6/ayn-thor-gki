@@ -1,0 +1,22 @@
+# Pinned inputs of drivers/turnip/build.sh (sourced by bash). Checked 2026-12-09.
+# Mesa bases: armada's pin (2026-12-04) and the one in StevenMXZ's Turnip v27.0.0-R1 (2026-10-19).
+MESA_REPO=https://gitlab.freedesktop.org/mesa/mesa.git
+MESA_ARMADA=3cab3758c7c12fccd7beaa23a1e1101f4f6efb82
+MESA_R1=f28352d1179a4a85b4be286a883747bae2d3786b
+# armada-os/armada packages/armada-turnip/patches, A740-relevant subset (PATCHES.md there).
+ARMADA_COMMIT=2f002dc79eb74f3c172fed2b2ef983b522254d98
+ARMADA_PATCHES="
+cd3fe93f87ee3915d6413f6cba2339e3963870e4e755cd572d341865b7462176 0001-disable-turnip-sparse-sync.patch
+3fd608182a8d11c0374b8609e8eb6d3d36cbf94f920c054ba6d3b8becbae6639 0010-tu-autotune-lower-gmem-bandwidth-multiplier.patch
+b420685798a879acccf9a90f6518308a0aac937f1ca0701faf962c22c5340a1c 0011-tu-z-mutable-ubwc.patch
+f17a188f8068344add40eca7622fdc4a9010fcd9bd4ec02675ee9f2ec211fbb3 0012-tu-z-mutable-ubwc-copy-format.patch
+cab272c9c385e7c7b8b4492ce5d38ce64675bbf30a51f782b1c6e9fb4371f008 0019-tu-ir3-assume-speculatable-loads.patch
+1501d9d6d99bfd62e7c4c876267f9e2a951074fea849b106b8a3f9240f0eea9e 0020-tu-emulate-mesh-shaders.patch
+393cc1f6a0bb99d1dcd5937d853ff1e8b01bc31cf6cad5f1d900049030929940 0021-ir3-support-half-wave-subgroups.patch
+88f6d7fa3894508e8f75abdf045773a5423777e05042e79c67bf951e43a3aeef 0025-tu-skip-flush-invalidate-of-host-coherent-memory.patch
+fd059288de1e1f9a15b925a6ed2e7d66781fc5fe26bc474b34b779f31de136a4 0027-ir3-dp4acc-const-src.patch
+b57a03d63f9b34501551ecb62e5fc59ed4432e04b4cbfff8b39b5f9aa2e22c31 0028-tu-expose-softfloat64.patch
+"
+# Android NDK r29 as in StevenMXZ's recipe; no official checksum is listed any more (the page
+# shows r30), so the build logs its sha256.
+NDK_URL=https://dl.google.com/android/repository/android-ndk-r29-linux.zip

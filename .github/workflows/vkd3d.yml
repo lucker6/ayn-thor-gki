@@ -1,0 +1,31 @@
+name: vkd3d
+
+# Test build of vkd3d-proton with armada's Turnip patches as Winlator contents (.wcp).
+# Same toolchain as vkd3d-proton's own artifacts.yml. Manual only; artifacts, no release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container: archlinux/archlinux:base-devel
+    steps:
+      - name: Dependencies
+        run: |
+          pacman -Syu --needed --noconfirm git meson mingw-w64-gcc glslang wine zstd python
+          git config --global --add safe.directory '*'
+
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: bash drivers/vkd3d/build.sh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vkd3d-proton-thor
+          path: out/
+          if-no-files-found: error

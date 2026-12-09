@@ -1,0 +1,37 @@
+name: turnip
+
+# Test builds of Turnip (Adreno Vulkan) with armada's A740 patches, for AdrenoTools-style loaders.
+# Manual only; artifacts, no release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        base: [armada, r1]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ninja-build flex bison glslang-tools clang lld llvm zip unzip patch pkg-config
+          pip3 install --user --break-system-packages meson==1.12.1 mako==1.4.3 pyyaml==6.0.4 packaging==26.4
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/meson" --version
+
+      - name: Build
+        run: bash drivers/turnip/build.sh ${{ matrix.base }} out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: turnip-a740-${{ matrix.base }}
+          path: out/
+          if-no-files-found: error

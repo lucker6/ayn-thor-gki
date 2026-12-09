@@ -252,3 +252,14 @@ artwork/                      banner and charts of this page
   [asa07-salihg/AynRamScript](https://github.com/asa07-salihg/AynRamScript).
 
 AYN and Thor belong to their owners; Qualcomm and Snapdragon to theirs.
+
+## Licence
+
+The work in this repository (scripts, tuner, workflows, configs, documentation, measurements,
+charts) is [MIT](LICENSE) licensed: use, change and share it for anything, as long as the
+copyright notice stays with it. If you build on it, a link back to this repository is
+appreciated.
+
+Third-party code keeps its own licence: the `.patch` files in `patches/` and the kernel in the
+Releases (`boot.img`, `Image`) are derived from the Linux kernel and are GPL-2.0; the origin of
+each patch is in its `SOURCE` file.

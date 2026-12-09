@@ -828,3 +828,31 @@ Nothing to adopt without a listening test.
   available, default stays 1.5.7.
 - lz4k family: 4-5 % worse ratio than lzo-rle (less RAM, not more), ~10 % faster reads.
   Not useful for the RAM goal; not adopted.
+
+## Turnip builds vs. Qualcomm, 3DMark Wild Life Extreme (2026-12-09)
+
+Method: 3DMark 1.1.14.3, Wild Life Extreme (Vulkan, 1 run each), kernel v1.2.0, efficiency
+profile off (AYN GPU limit 680 MHz), AYN fan control during each run. Driver swap: bind mount of the
+Turnip `libvulkan_freedreno.so` over `/vendor/lib64/hw/vulkan.adreno.so` in init's mount
+namespace (`nsenter -t 1 -m`, lazy umount to switch back; a reboot restores stock). The loaded
+driver was verified per run by the inode mapped in the 3DMark process. Before each run the GPU
+was cooled below 40 C (fan 100 %, then AYN's state/duty restored). Runs driven by screencap +
+template match of the test tab + `input -d 0 tap`; scores read from the app's `fm_local_results.db`.
+
+| Driver | Score | FPS | GPU avg | GPU max temp |
+|---|---|---|---|---|
+| Qualcomm (stock), first | 3762 | 22.53 | - | - |
+| Turnip armada (run 48288414092) | 3538 | 21.19 | 660 MHz | 71.4 C |
+| Turnip armada + KGSL recovery | 3537 | 21.18 | 662 MHz | 71.8 C |
+| StevenMXZ Turnip v27.0.0-R1 | 3540 | 21.20 | 658 MHz | 74.2 C |
+| Qualcomm (stock), control | 3771 | 22.59 | 660 MHz | 74.6 C |
+
+- Run-to-run spread is ~0.1 % (two accidental extra runs with the recovery driver gave 3535 and
+  3538; stock 3762 vs. 3771), so the ~6 % gap of all Turnip builds to Qualcomm is real.
+- Same GPU clock in all runs: the gap is driver efficiency, not throttling.
+- armada, armada+recovery and R1 are identical within noise in this test; the recovery patch
+  costs nothing. Wild Life Extreme does not use the features the armada patches add (fp64,
+  dp4a, mesh shaders, UBWC changes), so it says nothing about DXVK/vkd3d compatibility, where
+  Turnip is used because Qualcomm's driver lacks features or has bugs.
+- Pitfall: a background app (Eden) that has the driver mapped makes a plain `umount` fail with
+  EBUSY; use `umount -l`.

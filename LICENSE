@@ -20,10 +20,3 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
----------------------------------------------------------------------------
-Scope: this licence covers the original work in this repository (scripts,
-workflows, configs, companion modules, documentation, measurements, artwork).
-It does not cover third-party code: the .patch files in patches/ and the kernel built
-from them (boot.img, Image in the Releases) are derived from the Linux kernel
-and keep their upstream licences (GPL-2.0 for the kernel); see each
-patches/*/SOURCE for the origin.

@@ -735,8 +735,23 @@ from the `killinfo` events (fields uid, adj, minadj, rss, reason; QTI reason cod
   `/sys/devices/system/cpu/bus_dcvs/DDR/soc:qcom,memlat:ddr:gold/min_freq` (the binary also
   writes 4224000 to `DDR/hw_min_freq`; mode not identified). Measured: DDR stays at 4224 MHz even at idle; with the floor at 547000 it
   drops to 547-768 MHz within 1 s (LLCC 300 MHz), the memlat governor raises it on demand.
-  Restored to 4224000 after the check. Power and frame-time effect not measured yet (needs the
-  device on battery, USB unplugged).
+  Correction (2026-12-09): that drop only happens with the screen off.
+- Power test on battery (USB unplugged, wireless ADB, idle home screen, A/B alternated 3x,
+  1 Hz samples of battery current_now/voltage_now and DDR cur_freq):
+
+  | Screen | gold memlat floor | Current | Power | DDR cur_freq |
+  |---|---|---|---|---|
+  | on | 4224000 (AYN) | 370 mA | 1.57 W | 4224 MHz |
+  | on | 547000 | 363 mA | 1.53 W | 4224 MHz (all bus_dcvs voters at 547 MHz) |
+  | off | 4224000 (AYN) | 85 mA | 0.36 W | 4224 MHz |
+  | off | 547000 | 80 mA | 0.34 W | 693 MHz average |
+
+  With the screen on, another voter outside bus_dcvs (most likely the display path) keeps DDR
+  at 4224 MHz, so the floor changes nothing; with the screen off DDR drops, but the difference
+  (~18 mW) is smaller than the round-to-round spread (62-111 mA per round), and a normal
+  screen-off device suspends anyway (wireless ADB kept it awake here). Not worth changing.
+  Two earlier runs were invalid (screen went off: `svc power stayon` only works on a charger;
+  a `dumpsys power` call per sample raised DDR by itself).
 
 ### Turnip: StevenMXZ v27.0.0-R1 vs. armada patches
 - Release v27.0.0-R1 (2026-10-19, tag b3b32ad, workflow build_turnip.yml): `Turnip_v27.0.0-R1.zip`
@@ -771,6 +786,15 @@ from the `killinfo` events (fields uid, adj, minadj, rss, reason; QTI reason cod
   x64 .wcp = x64 + x86 DLLs, ARM64EC .wcp = arm64x (PE machine 0xaa64) + x86; the installed
   WCP Hub ARM64EC package has 0x8664 DLLs, so whether Winlator loads arm64x is untested.
   Device tests pending.
+- StevenMXZ Turnip v27.0.0-R3 (release v40, 2026-11-23, zip sha256 3a3da776..., Mesa c5ef4bdf of
+  2026-11-23, repo commit 4b796491): one driver for a6xx-a8xx. Of armada's ten A740 patches it
+  only has a mutable-UBWC change (Vauzi's, an older and different version than armada's 0011,
+  without its component-swap guard); mesh emulation and half-wave subgroups are scoped to A8XX
+  (a8xx/0002), so the A740 does not get them; the D32S8 workaround revert is applied to all
+  chips. Its Android helpers target newer platforms (IMapper5 gralloc and the AHB usage path of
+  Android 16's loader, gmsm check removal for A8XX gralloc, a7xx_gen1 quirks not used by the
+  A740). Useful for us: the KGSL context recovery patch (a6xx/0002, applies on top of armada's
+  patches) -> turnip.yml builds a second variant "armada+recovery" (run 48288414092, both OK).
 
 ### AYN-Thor-Tweaks (ItsRetroPup @813412c)
 Only README.md and "AYN Thor Audio Fix.tar" = a JamesDSP 1.6.14 preset: GraphicEQ identical to

@@ -764,6 +764,13 @@ from the `killinfo` events (fields uid, adj, minadj, rss, reason; QTI reason cod
   two vkd3d patches (both apply unchanged), x64/x86/arm64x as Winlator .wcp (tar.zst with
   profile.json, system32/, syswow64/, format read from the installed contents and
   Arihany/WinlatorWCPHub packing.sh).
+- Results (runs 48286454797 / 48286459017): Turnip on armada's Mesa builds (AArch64, "Mesa
+  27.0.0-devel (git-3cab3758c7)", NEEDED only Android system libraries). On R1's Mesa the build
+  fails in tu_cmd_buffer.cc: armada's 0020 (mesh emulation) was rebased onto December Mesa API
+  (`tu_cs_wge_cntl`, `tu_program_state`); the 3 fuzzy hunks were the warning. vkd3d builds;
+  x64 .wcp = x64 + x86 DLLs, ARM64EC .wcp = arm64x (PE machine 0xaa64) + x86; the installed
+  WCP Hub ARM64EC package has 0x8664 DLLs, so whether Winlator loads arm64x is untested.
+  Device tests pending.
 
 ### AYN-Thor-Tweaks (ItsRetroPup @813412c)
 Only README.md and "AYN Thor Audio Fix.tar" = a JamesDSP 1.6.14 preset: GraphicEQ identical to

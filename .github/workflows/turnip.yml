@@ -15,7 +15,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        base: [armada, r1]
+        # r1 (Mesa f28352d1) fails: armada's 0020 mesh patch needs Mesa API of December
+        # (tu_cs_wge_cntl, tu_program_state), CI run 48286454797. Kept in build.sh for reference.
+        base: [armada]
     steps:
       - uses: actions/checkout@v4
 

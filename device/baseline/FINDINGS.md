@@ -856,3 +856,31 @@ template match of the test tab + `input -d 0 tap`; scores read from the app's `f
   Turnip is used because Qualcomm's driver lacks features or has bugs.
 - Pitfall: a background app (Eden) that has the driver mapped makes a plain `umount` fail with
   EBUSY; use `umount -l`.
+
+## Turnip builds in Winlator / Skyrim LE (2026-12-09)
+
+Method: Winlator (com.winlator.vanilla) with Proton 10 arm64ec, Skyrim Legendary Edition via SKSE,
+1280x720, the same ~2 min route per driver, driver chosen in the Winlator container (verified by the
+`libvulkan_freedreno.so` path mapped in TESV.exe). Efficiency profile off (GPU max 680 MHz), AYN fan
+control. Logger: SurfaceFlinger `--latency` of the Winlator SurfaceView (every present timestamp)
+plus 1 Hz kgsl/thermal/cpufreq/battery/meminfo samples.
+
+| | R1 | armada | armada+recovery |
+|---|---|---|---|
+| played | 125 s | 154 s | 122 s |
+| avg fps | 59.6 | 59.6 | 59.6 |
+| 1 % / 0.1 % low fps | 59.6 / 59.6 | 54.3 / 31.4 | 53.7 / 29.8 |
+| frames > 50 ms | 0 | 1 | 1 |
+| GPU busy (avg clock) | 85 % (670 MHz) | 84 % (674 MHz) | 80 % (656 MHz) |
+| GPU max temp | 76.1 C | 76.9 C | 75.7 C |
+| battery power | 2.60 W | 3.20 W | 2.70 W |
+| TESV.exe CPU | 2.03 cores | 2.01 cores | 1.88 cores |
+| TESV.exe RSS max | 692 MiB | 703 MiB | 705 MiB |
+
+- Skyrim is capped at 60 fps and all three drivers hold it; frame rate cannot separate them here.
+- GPU work (busy x clock) is within ~8 % across single runs of a hand-played route, i.e. not a
+  reliable difference. The power spread follows CPU (prime core) activity, not the driver.
+- The single >50 ms frame of both armada builds is most likely the first run with an empty
+  pipeline cache after the driver switch (R1 had been used before); unverified.
+- Result: no measurable difference between R1, armada and armada+recovery in this game. A GPU-bound
+  (uncapped or heavier) title is needed to rank them.

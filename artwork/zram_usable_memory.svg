@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 406" role="img" aria-label="Usable memory per workload (8 GB Thor, RAM + full zram)">
+<style>
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; stroke: rgba(11,11,11,0.10); }
+  .ink { fill: #191919; } .ink2 { fill: #666666; }
+  .axis { stroke: #c2c2c2; } .grid { stroke: #e7e7e7; }
+  .a { fill: #2f6fed; } .b { fill: #f47230; } .q { fill: #c2c2c2; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #191919; stroke: rgba(255,255,255,0.10); }
+    .ink { fill: #efefef; } .ink2 { fill: #9c9c9c; }
+    .axis { stroke: #474747; } .grid { stroke: #303030; }
+    .a { fill: #4d86f5; } .b { fill: #e76624; } .q { fill: #5c5c5c; }
+  }
+</style>
+<rect class="bg" x="0.5" y="0.5" width="999" height="405" rx="10"/>
+<text class="ink" x="32.0" y="42.0" font-size="19" text-anchor="start" font-weight="600">Usable memory per workload (8 GB Thor, RAM + full zram)</text>
+<text class="ink2" x="32.0" y="66.0" font-size="14" text-anchor="start">Model from real memory samples on the device (scripts/zram_scenarios.sh).</text>
+<rect class="q" x="32" y="80" width="12" height="12" rx="2"/>
+<text class="ink2" x="50.0" y="91.0" font-size="13" text-anchor="start">Stock: lzo-rle, 4 GB zram</text>
+<rect class="a" x="265.5" y="80" width="12" height="12" rx="2"/>
+<text class="ink2" x="283.5" y="91.0" font-size="13" text-anchor="start">This kernel + thor-tuner: lzo-rle + zstd, 6 GB</text>
+<text class="ink" x="256.0" y="135.0" font-size="14" text-anchor="end">PC game (Winlator/DroidDeck)</text>
+<path class="q" d="M270.0,112.0 h434.8 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-434.8 z"/>
+<text class="ink" x="716.8" y="125.0" font-size="13" text-anchor="start" font-weight="600">9.2 GiB</text>
+<path class="a" d="M270.0,132.0 h501.5 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-501.5 z"/>
+<text class="ink" x="783.5" y="145.0" font-size="13" text-anchor="start" font-weight="600">10.6 GiB</text>
+<text class="ink" x="256.0" y="189.0" font-size="14" text-anchor="end">Switch (Eden)</text>
+<path class="q" d="M270.0,166.0 h401.4 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-401.4 z"/>
+<text class="ink" x="683.4" y="179.0" font-size="13" text-anchor="start" font-weight="600">8.5 GiB</text>
+<path class="a" d="M270.0,186.0 h444.3 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-444.3 z"/>
+<text class="ink" x="726.3" y="199.0" font-size="13" text-anchor="start" font-weight="600">9.4 GiB</text>
+<text class="ink" x="256.0" y="243.0" font-size="14" text-anchor="end">PS2 / 3DS / RetroArch</text>
+<path class="q" d="M270.0,220.0 h468.2 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-468.2 z"/>
+<text class="ink" x="750.2" y="233.0" font-size="13" text-anchor="start" font-weight="600">9.9 GiB</text>
+<path class="a" d="M270.0,240.0 h549.2 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-549.2 z"/>
+<text class="ink" x="831.2" y="253.0" font-size="13" text-anchor="start" font-weight="600">11.6 GiB</text>
+<text class="ink" x="256.0" y="297.0" font-size="14" text-anchor="end">Android game</text>
+<path class="q" d="M270.0,274.0 h425.2 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-425.2 z"/>
+<text class="ink" x="707.2" y="287.0" font-size="13" text-anchor="start" font-weight="600">9.0 GiB</text>
+<path class="a" d="M270.0,294.0 h482.5 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-482.5 z"/>
+<text class="ink" x="764.5" y="307.0" font-size="13" text-anchor="start" font-weight="600">10.2 GiB</text>
+<text class="ink" x="256.0" y="351.0" font-size="14" text-anchor="end">Background apps</text>
+<path class="q" d="M270.0,328.0 h496.8 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-496.8 z"/>
+<text class="ink" x="778.8" y="341.0" font-size="13" text-anchor="start" font-weight="600">10.5 GiB</text>
+<path class="a" d="M270.0,348.0 h587.4 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-587.4 z"/>
+<text class="ink" x="869.4" y="361.0" font-size="13" text-anchor="start" font-weight="600">12.4 GiB</text>
+<line class="axis" x1="270" x2="270" y1="104" y2="372" stroke-width="1"/>
+</svg>

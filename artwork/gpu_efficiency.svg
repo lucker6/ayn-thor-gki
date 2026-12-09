@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 568" role="img" aria-label="GPU clock cap: speed vs. extra power">
+<style>
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; stroke: rgba(11,11,11,0.10); }
+  .ink { fill: #191919; } .ink2 { fill: #666666; }
+  .axis { stroke: #c2c2c2; } .grid { stroke: #e7e7e7; }
+  .a { fill: #2f6fed; } .b { fill: #f47230; } .q { fill: #c2c2c2; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #191919; stroke: rgba(255,255,255,0.10); }
+    .ink { fill: #efefef; } .ink2 { fill: #9c9c9c; }
+    .axis { stroke: #474747; } .grid { stroke: #303030; }
+    .a { fill: #4d86f5; } .b { fill: #e76624; } .q { fill: #5c5c5c; }
+  }
+</style>
+<rect class="bg" x="0.5" y="0.5" width="999" height="567" rx="10"/>
+<text class="ink" x="32.0" y="42.0" font-size="19" text-anchor="start" font-weight="600">GPU clock cap: speed vs. extra power</text>
+<text class="ink2" x="32.0" y="66.0" font-size="14" text-anchor="start">AYN GPU stress, 99 % busy, on battery. Speed = clock (assumes clock-bound work).</text>
+<rect class="a" x="32" y="80" width="12" height="12" rx="2"/>
+<text class="ink2" x="50.0" y="91.0" font-size="13" text-anchor="start">Speed, % of 680 MHz</text>
+<rect class="b" x="220.5" y="80" width="12" height="12" rx="2"/>
+<text class="ink2" x="238.5" y="91.0" font-size="13" text-anchor="start">Extra power, % of 680 MHz (5.74 W)</text>
+<text class="ink" x="256.0" y="135.0" font-size="14" text-anchor="end">220 MHz</text>
+<path class="a" d="M270.0,112.0 h196.6 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-196.6 z"/>
+<text class="ink" x="478.6" y="125.0" font-size="13" text-anchor="start" font-weight="600">32 %</text>
+<path class="b" d="M270.0,132.0 h146.1 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-146.1 z"/>
+<text class="ink" x="428.1" y="145.0" font-size="13" text-anchor="start" font-weight="600">24 %</text>
+<text class="ink" x="256.0" y="189.0" font-size="14" text-anchor="end">295 MHz</text>
+<path class="a" d="M270.0,166.0 h265.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-265.0 z"/>
+<text class="ink" x="547.0" y="179.0" font-size="13" text-anchor="start" font-weight="600">43 %</text>
+<path class="b" d="M270.0,186.0 h194.7 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-194.7 z"/>
+<text class="ink" x="476.7" y="199.0" font-size="13" text-anchor="start" font-weight="600">32 %</text>
+<text class="ink" x="256.0" y="243.0" font-size="14" text-anchor="end">348 MHz</text>
+<path class="a" d="M270.0,220.0 h313.3 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-313.3 z"/>
+<text class="ink" x="595.3" y="233.0" font-size="13" text-anchor="start" font-weight="600">51 %</text>
+<path class="b" d="M270.0,240.0 h225.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-225.0 z"/>
+<text class="ink" x="507.0" y="253.0" font-size="13" text-anchor="start" font-weight="600">37 %</text>
+<text class="ink" x="256.0" y="297.0" font-size="14" text-anchor="end">401 MHz  (Max efficiency)</text>
+<path class="a" d="M270.0,274.0 h361.6 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-361.6 z"/>
+<text class="ink" x="643.6" y="287.0" font-size="13" text-anchor="start" font-weight="600">59 %</text>
+<path class="b" d="M270.0,294.0 h252.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-252.0 z"/>
+<text class="ink" x="534.0" y="307.0" font-size="13" text-anchor="start" font-weight="600">41 %</text>
+<text class="ink" x="256.0" y="351.0" font-size="14" text-anchor="end">475 MHz</text>
+<path class="a" d="M270.0,328.0 h429.1 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-429.1 z"/>
+<text class="ink" x="711.1" y="341.0" font-size="13" text-anchor="start" font-weight="600">70 %</text>
+<path class="b" d="M270.0,348.0 h375.1 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-375.1 z"/>
+<text class="ink" x="657.1" y="361.0" font-size="13" text-anchor="start" font-weight="600">61 %</text>
+<text class="ink" x="256.0" y="405.0" font-size="14" text-anchor="end">550 MHz  (Efficient)</text>
+<path class="a" d="M270.0,382.0 h497.5 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-497.5 z"/>
+<text class="ink" x="779.5" y="395.0" font-size="13" text-anchor="start" font-weight="600">81 %</text>
+<path class="b" d="M270.0,402.0 h433.5 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-433.5 z"/>
+<text class="ink" x="715.5" y="415.0" font-size="13" text-anchor="start" font-weight="600">71 %</text>
+<text class="ink" x="256.0" y="459.0" font-size="14" text-anchor="end">615 MHz</text>
+<path class="a" d="M270.0,436.0 h556.7 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-556.7 z"/>
+<text class="ink" x="838.7" y="449.0" font-size="13" text-anchor="start" font-weight="600">90 %</text>
+<path class="b" d="M270.0,456.0 h504.7 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-504.7 z"/>
+<text class="ink" x="786.7" y="469.0" font-size="13" text-anchor="start" font-weight="600">82 %</text>
+<text class="ink" x="256.0" y="513.0" font-size="14" text-anchor="end">680 MHz  (stock)</text>
+<path class="a" d="M270.0,490.0 h616.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-616.0 z"/>
+<text class="ink" x="898.0" y="503.0" font-size="13" text-anchor="start" font-weight="600">100 %</text>
+<path class="b" d="M270.0,510.0 h616.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-616.0 z"/>
+<text class="ink" x="898.0" y="523.0" font-size="13" text-anchor="start" font-weight="600">100 %</text>
+<line class="axis" x1="270" x2="270" y1="104" y2="534" stroke-width="1"/>
+</svg>

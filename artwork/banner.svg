@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 200" role="img" aria-label="ayn-thor-gki: gaming kernel for the AYN Thor">
+  <style>
+    .t { fill: #2f6fed; } .s { fill: #666666; }
+    @media (prefers-color-scheme: dark) { .t { fill: #4d86f5; } .s { fill: #9c9c9c; } }
+  </style>
+  <text class="t" x="600" y="112" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="84" font-weight="700">ayn-thor-gki</text>
+  <text class="s" x="600" y="160" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28">Gaming kernel and tuner for the AYN Thor on stock Android 13</text>
+</svg>

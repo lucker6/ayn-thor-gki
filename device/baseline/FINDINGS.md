@@ -625,8 +625,8 @@ lmkd kill line (from AynRamScript research/lmkd/ANALYSIS.md, QTI lmkd LA.QSSI.13
 - iReported504/ayn-thor-guard sets `device_config lmkd_native use_new_strategy=false` and
   `critical=201` (reload via kill_timeout_ms). Checked in AOSP android13 lmkd.cpp: the old
   strategy (mp_event_common) kills at level_oomadj[level]; critical=201 spares adj <= 200
-  (visible apps on both screens). Reversible; not tested here (lmkd tuning declined 2026-12-05,
-  revisit only if games are closed during play). Its Underclock refuses non-stock kernels; its
+  (visible apps on both screens). Reversible; measured and adopted as thor-tuner option on
+  2026-12-09 (see "lmkd protection measured" below). Its Underclock refuses non-stock kernels; its
   Sound part would stack with thor-speaker-eq.
 - Lowering watermark_scale_factor would lower the line but wakes kswapd later (longer stalls);
   pocknix's Linux value 125 would raise the line to ~1.5 GiB on Android. Not adopted.
@@ -674,8 +674,83 @@ Other results:
   caller check (ClusterTune docs); SELinux is permissive on the stock firmware.
 - Pulse, ClusterTune and Encore also write CPU limits: do not run them together with the
   efficiency profile.
-- Not applicable: SmoreTweaks (replaces pservice, modules, GMU firmware; patches vendor_boot by
-  sed on a hex dump), LMKD-Killer (thresholds of the unused PSI path, persistent device_config),
+- Not applicable: SmoreTweaks (its kernel modules and GMU firmware turned out byte-identical
+  to stock, its pservice only removes AYN's clock floors/caps, GPU OC patches vendor_boot by
+  byte replacement; techniques kept in docs/references/smoretweaks-thor.md), LMKD-Killer (thresholds of the unused PSI path, persistent device_config),
   Thrawl/zram-swap-manager/SwapBoost (swap priorities already right: zram 32758, swap.img 0),
   zram-lkm (declined), Encore (no sched_lib on this WALT), mainline kernel patches of
   pocknix/armada/AsgardOS (ufs-qcom is a vendor module here), Linux distributions as a base.
+
+## lmkd protection, Turnip R1, PServer and DDR floor (2026-12-09)
+
+### lmkd protection measured
+Test (`scripts/lmk_fill.sh`): an emulator in front (adj 0), a browser and a second emulator in
+the background, then a tmpfs filled with /dev/urandom in 256 MiB steps until MemAvailable < 700 MiB; lmkd kills
+from the `killinfo` events (fields uid, adj, minadj, rss, reason; QTI reason codes unverified).
+| Run | lmkd setting | first kill at | kills | lowest minadj | in front |
+|---|---|---|---|---|---|
+| A | stock (new strategy) | 3.75 GiB filled, 1.6 GiB available | 17 (adj >= 910) | **0** (12 kills) | survived |
+| B | `use_new_strategy=false`, `critical=201` | 4.5 GiB filled, 0.86 GiB available | 10 (adj >= 900, one system service at 500) | 201 | survived |
+| C | new strategy, perf HAL `nstrat_wmark_boost_factor=2`, `psi_scrit_complete_stall_ms=800` | 3.75 GiB filled, 1.85 GiB available | 8 (adj >= 910) | 50 | survived |
+- B keeps cached apps ~0.8 GiB longer and never goes below adj 201 (visible apps, keyboard).
+  A allowed kills down to adj 0 (12 of 17 kills had minadj 0: the 400 ms "super critical"
+  stall path). C removed those adj-0 kills but still allows adj 50 and kills at the same point
+  as A (the PSI stall triggered, not the watermark line).
+- Limits: synthetic load, stopped at ~600 MiB available, so the case "only visible apps left"
+  was not reached. There the protection means longer stalls and finally the kernel OOM killer.
+  C ran right after a reboot (cache full, only zram active, 5.6 GiB swap free): not fully
+  comparable with A/B.
+- Decision: thor-tuner v0.3.5 `LMKD_PROTECT` (lmkd.sh on|off|toggle, applied at every boot via
+  device_config, repo default 0, device 1) and `LMKD_WMARK_BOOST_FACTOR` / `LMKD_SCRIT_STALL_MS`
+  (post-fs-data.sh bind-mounts a changed copy of /vendor/etc/perf/perfconfigstore.xml; only used
+  with LMKD_PROTECT=0; empty = stock). Verified: the bind mount is in place before the perf HAL
+  starts (post-fs-data 2.85 s, perf-hal-2-3 3.43 s), but lmkd starts at 1.57 s, so service.sh
+  reloads lmkd once (kill_timeout_ms toggle) when the copy is mounted.
+- Quick settings tile "Keep visible apps" in Thor Tiles 0.2.2 (lucker6/thor-speaker-eq).
+
+### AYN PServer (no root needed)
+- `service call PServerBinder ...` from adb fails ("does not exist"): the binder has no
+  interface descriptor, which `service call` needs. Apps use raw `IBinder.transact(0, ...)` with
+  `writeStringArray({command, "1"})`; with "1" the output comes back as a byte array (as
+  SmoreTweaks/ClusterTune do). Commands run as root in `u:r:pservice:s0`; on this firmware
+  SELinux is permissive, so the avc denials (adb_data_file, device_config_service) are only
+  logged. On an enforcing firmware these commands would fail.
+- Thor Tiles 0.2.2 uses PServer first (else KernelSU su, never both for one command) and starts
+  thor-tuner's service.sh at boot through PServer if KernelSU did not (guard property
+  `sys.thortuner.started`). Verified: tile taps toggle lmkd protection with commands running in
+  the pservice context. The speaker EQ still needs KernelSU (module mounts its audio files).
+- Stock pservice embeds the per-mode shell commands (CPU min/max, GPU min_pwrlevel, DDR floor,
+  `setprop persist.sys.product`, `chmod 0666 /sys/class/qcom-battery/restrict_*`) and
+  `sh /data/boot_start.sh &` (boot hook, not tested).
+
+### DDR floor of AYN's performance mode
+- In `performance_mode=1` pservice writes 4224000 to
+  `/sys/devices/system/cpu/bus_dcvs/DDR/soc:qcom,memlat:ddr:gold/min_freq` (the binary also
+  writes 4224000 to `DDR/hw_min_freq`; mode not identified). Measured: DDR stays at 4224 MHz even at idle; with the floor at 547000 it
+  drops to 547-768 MHz within 1 s (LLCC 300 MHz), the memlat governor raises it on demand.
+  Restored to 4224000 after the check. Power and frame-time effect not measured yet (needs the
+  device on battery, USB unplugged).
+
+### Turnip: StevenMXZ v27.0.0-R1 vs. armada patches
+- Release v27.0.0-R1 (2026-10-19, tag b3b32ad, workflow build_turnip.yml): `Turnip_v27.0.0-R1.zip`
+  (sha256 07938ef8..., = GitHub digest) = Mesa main `f28352d1` (2026-10-19, "27.0.0-devel
+  (git-f28352d117)" in the .so, Vulkan 1.4.363), KGSL, Android/NDK, with only: revert of
+  `a70d2af5` "tu/a6xx: Work around D32S8 EARLY_Z_LATE_Z hang" (2026-07-13, i.e. a hang
+  workaround removed) and `has_early_preamble=False` for a7xx_gen1 (A720/725/730, not A740).
+  `-Oneui` adds `enable_tp_ubwc_flag_hint` for the A740/X1-85 group. Gen8_V38 builds are A8xx.
+- No armada patch is in R1. Later StevenMXZ builds (v40) contain mutable UBWC (~armada 0011)
+  and the mesh/compute series (~0020-0023) but restrict mesh shaders and half-wave subgroups
+  to A8XX (`a8xx/0002`), i.e. off on the A740.
+- armada-turnip builds for Linux/msm (`-Dfreedreno-kmds=msm`, x11/wayland), Mesa 3cab3758
+  (2026-12-04). The A740-relevant patches 0001 (sparse sync), 0010, 0011, 0012, 0019, 0020
+  (mesh emulation), 0021 (half-wave), 0025, 0027, 0028 apply in sequence to R1's Mesa
+  f28352d1 without rejects: 4 hunks with fuzz (0020: 3, 0027: 1), the rest exact or offset.
+  On armada's own Mesa they apply without fuzz. Whether 0001 matters on KGSL is unverified.
+- A combined build is feasible: StevenMXZ's Android/KGSL recipe + armada's A740 patches, on
+  either Mesa base; not built yet.
+
+### AYN-Thor-Tweaks (ItsRetroPup @813412c)
+Only README.md and "AYN Thor Audio Fix.tar" = a JamesDSP 1.6.14 preset: GraphicEQ identical to
+Joey's curve used by thor-speaker-eq, stereo widener width 2.0, post gain +15 dB, limiter
+-0.1 dB; the only difference is the limiter release (60 ms vs. 500 ms in Joey's preset).
+Nothing to adopt without a listening test.

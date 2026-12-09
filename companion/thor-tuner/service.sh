@@ -7,6 +7,10 @@ TB=/system/bin/toybox
 LOG=/data/adb/thor-tuner.log
 OLD_DEFAULT_MAX_MAP_COUNT=1048576
 
+# started in this boot (by KernelSU, or by the Thor Tiles app through AYN's PServer without it)
+[ "$(getprop sys.thortuner.started)" = 1 ] && exit 0
+setprop sys.thortuner.started 1
+
 log() { echo "[$(date '+%F %T')] $*" >> "$LOG"; }
 cur_alg() { sed -n 's/.*\[\(.*\)\].*/\1/p' "$1/comp_algorithm"; }
 # bytes of a size like 6G, 6144M, 512K or plain bytes (awk: shell arithmetic may be 32-bit)
@@ -20,7 +24,8 @@ to_bytes() { echo "$1" | awk '{n=$1+0; u=toupper(substr($1,length($1)))
 for k in ZRAM_SIZE ZRAM_MEM_LIMIT ZRAM_RECOMP_ALGORITHM ZRAM_RECOMP_INTERVAL DISPLAY_SATURATION \
          DISPLAY_SATURATION_ACTIVE FAN_CURVE FAN_OFF_BELOW FAN_HYSTERESIS_K FAN_HOLD_S \
          FAN_CONTROL_ACTIVE EFFICIENCY_CPU_MAX EFFICIENCY_GPU_MAX_MHZ EFFICIENCY_MAX_CPU_MAX \
-         EFFICIENCY_MAX_GPU_MAX_MHZ EFFICIENCY_ACTIVE; do
+         EFFICIENCY_MAX_GPU_MAX_MHZ EFFICIENCY_ACTIVE LMKD_PROTECT LMKD_WMARK_BOOST_FACTOR \
+         LMKD_SCRIT_STALL_MS; do
   grep -q "^$k=" "$CONF" || grep "^$k=" "$MODDIR/thor-tuner.conf" >> "$CONF"
 done
 # raise the old shipped max_map_count default; user-chosen values stay untouched
@@ -53,6 +58,13 @@ if [ -n "$DISPLAY_SATURATION" ]; then
       ) </dev/null >/dev/null 2>&1 &
       ;;
   esac
+fi
+
+# lmkd: protection via device_config (lmkd.sh), perf HAL values via post-fs-data.sh
+log "lmkd protection: $(sh "$MODDIR/lmkd.sh" boot)"
+if [ -f "$MODDIR/perfconfigstore.xml" ]; then
+  sh "$MODDIR/lmkd.sh" reload
+  log "lmkd perf values: $(grep -o -E 'ro.lmk.(nstrat_wmark_boost_factor|psi_scrit_complete_stall_ms)" Value="[0-9]+' /vendor/etc/perf/perfconfigstore.xml | sed 's/" Value="/=/' | tr '\n' ' ')"
 fi
 
 if [ -n "$MAX_MAP_COUNT" ]; then

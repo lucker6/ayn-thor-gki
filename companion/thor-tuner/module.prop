@@ -1,6 +1,6 @@
 id=thor-tuner
 name=AYN Thor Tuner
-version=v0.3.4
-versionCode=9
+version=v0.3.5
+versionCode=10
 author=lucker6
-description=Only measured or documented settings for the AYN Thor GKI kernel: vm.max_map_count for Wine/Proton (ARM64EC/FEX), optional zram algorithm, size, RAM cap and recompression, display colour saturation, zcfan-style fan controller, efficiency clock profile (config /data/adb/thor-tuner.conf).
+description=Only measured or documented settings for the AYN Thor GKI kernel: vm.max_map_count for Wine/Proton (ARM64EC/FEX), optional zram algorithm, size, RAM cap and recompression, display colour saturation, zcfan-style fan controller, efficiency clock profile, lmkd protection of visible apps (config /data/adb/thor-tuner.conf).

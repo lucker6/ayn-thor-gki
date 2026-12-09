@@ -3,7 +3,7 @@
 set -euo pipefail
 OUT="$(realpath -m "${1:?output zip}")"
 cd "$(dirname "$0")/../companion/thor-tuner"
-for f in service.sh uninstall.sh; do sh -n "$f"; done
+for f in *.sh; do sh -n "$f"; done
 rm -f "$OUT"
 python3 -I - "$OUT" <<'PY'
 import sys, zipfile, os

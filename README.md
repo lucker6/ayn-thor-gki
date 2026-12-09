@@ -26,8 +26,8 @@ controller features keep working: every stock vendor module loads unchanged, and
 | Download | What it is | Needed |
 |---|---|---|
 | **`boot.img`** (kernel v1.2.0) | The kernel, with KernelSU-Next for root built in | yes |
-| **`thor-tuner-v0.3.4.zip`** | KernelSU module: zram and memory settings, optional fan curve, efficiency profiles and colour saturation | recommended |
-| [**Thor Tiles**](https://github.com/lucker6/thor-speaker-eq) (`thor-speaker-eq-tile.apk`) | Quick settings tiles for the fan curve, the efficiency profiles and saturation | optional |
+| **`thor-tuner-v0.3.4.zip`** | KernelSU module: zram and memory settings, optional fan curve, efficiency profiles, colour saturation and (from v0.3.5) lmkd protection of visible apps | recommended |
+| [**Thor Tiles**](https://github.com/lucker6/thor-speaker-eq) (`thor-speaker-eq-tile.apk`) | Quick settings tiles for the fan curve, the efficiency profiles (list like AYN's mode tile), saturation and lmkd protection; root through AYN's stock PServer, no root grant needed | optional |
 | [**Speaker EQ**](https://github.com/lucker6/thor-speaker-eq) | Speaker correction without JamesDSP (separate project) | optional |
 | [KernelSU-Next manager](https://github.com/KernelSU-Next/KernelSU-Next) `KernelSU_Next_v3.4.2_33355-release.apk` | The root manager app that matches the built-in KernelSU-Next | yes, for the tuner |
 
@@ -56,6 +56,7 @@ Back to stock: `fastboot flash boot_<slot> <your-stock-boot.img>`. Only `boot` i
 | Fan (tuner, optional) | **Measured fan curve** | Off below 48 °C, seven levels up to 100 %, with temperature and time hysteresis; above 60 % the fan gets loud but cools the GPU by only ~2 K |
 | Battery and heat (tuner, optional) | **Efficiency profiles** | Caps the clocks where performance per watt drops: "Efficient" keeps 80-90 % of the speed at about 70 % of the power, "Max efficiency" is the measured optimum |
 | Security | **Baseband-guard** | Even a root app cannot overwrite the modem/bootloader partitions by accident |
+| RAM (tuner, optional) | **lmkd protection of visible apps** | Android's low memory killer stops at background apps and leaves the app on the second screen alone; measured: first kill ~0.8 GiB later, nothing visible killed |
 | Root | **KernelSU-Next** | Root and the tuner module without patching `init_boot` |
 
 <p align="center"><img src="artwork/zram_usable_memory.svg" alt="Usable memory per workload: stock 8.5 to 10.5 GiB, this kernel with thor-tuner 9.4 to 12.4 GiB" width="100%"></p>
@@ -99,6 +100,8 @@ keys from newer versions are appended with their defaults). Nothing runs as an a
 | `FAN_CURVE`, `FAN_OFF_BELOW`, `FAN_HYSTERESIS_K`, `FAN_HOLD_S` | `55:15 ... 88:100`, `48`, `4`, `15` | Fan controller (`fan.sh on/off`, tile "Fan curve"); off by default. While on, AYN's fan settings and fan tile have no effect |
 | `EFFICIENCY_CPU_MAX` / `EFFICIENCY_GPU_MAX_MHZ` | `3:2323200 7:2841600` / `550` | Profile "Efficient" |
 | `EFFICIENCY_MAX_CPU_MAX` / `EFFICIENCY_MAX_GPU_MAX_MHZ` | `3:1920000 7:2092800` / `401` | Profile "Max efficiency" |
+| `LMKD_PROTECT` | `0` | 1 = lmkd spares visible apps (`use_new_strategy=false`, `critical=201`, approach of ayn-thor-guard; `lmkd.sh on/off/toggle`, tile "Keep visible apps"), from v0.3.5 |
+| `LMKD_WMARK_BOOST_FACTOR` / `LMKD_SCRIT_STALL_MS` | empty (stock 4 / 400) | Qualcomm perf HAL values for lmkd's default strategy (only with `LMKD_PROTECT=0`, reboot needed), from v0.3.5 |
 | `EFFICIENCY_ACTIVE` | `0` | 0 off, 1 Efficient, 2 Max efficiency (`efficiency.sh off/on/max/toggle`, tile "Efficiency"); profiles only lower AYN's limits and are re-applied after a performance mode change |
 
 Fan levels (hottest CPU/GPU sensor): below 48 °C off, 55 °C 15 %, 62 °C 20 %, 68 °C 30 %,
@@ -184,6 +187,8 @@ QWERTZ layout and the complete settings are in `companion/unexpected-keyboard/` 
   switch it off to get them back.
 - The efficiency profiles lower performance on purpose; CPU-heavy emulators (Switch, PS2,
   Winlator) can get noticeably slower with "Max efficiency".
+- With `LMKD_PROTECT=1` very high memory pressure ends in longer stalls (and finally the kernel
+  OOM killer) instead of lmkd closing a visible app.
 - The optional `vendor_boot` change is outside the normal install and needs your own backup.
 
 </details>

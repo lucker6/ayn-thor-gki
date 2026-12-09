@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 568" role="img" aria-label="CPU clock cap: work done vs. extra power">
+<style>
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; stroke: rgba(11,11,11,0.10); }
+  .ink { fill: #191919; } .ink2 { fill: #666666; }
+  .axis { stroke: #c2c2c2; } .grid { stroke: #e7e7e7; }
+  .a { fill: #2f6fed; } .b { fill: #f47230; } .q { fill: #c2c2c2; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #191919; stroke: rgba(255,255,255,0.10); }
+    .ink { fill: #efefef; } .ink2 { fill: #9c9c9c; }
+    .axis { stroke: #474747; } .grid { stroke: #303030; }
+    .a { fill: #4d86f5; } .b { fill: #e76624; } .q { fill: #5c5c5c; }
+  }
+</style>
+<rect class="bg" x="0.5" y="0.5" width="999" height="567" rx="10"/>
+<text class="ink" x="32.0" y="42.0" font-size="19" text-anchor="start" font-weight="600">CPU clock cap: work done vs. extra power</text>
+<text class="ink2" x="32.0" y="66.0" font-size="14" text-anchor="start">Measured throughput (sha256, all cores of the cluster busy), on battery. 100 % = AYN's highest clock.</text>
+<rect class="a" x="32" y="80" width="12" height="12" rx="2"/>
+<text class="ink2" x="50.0" y="91.0" font-size="13" text-anchor="start">Work done, % of the highest clock</text>
+<rect class="b" x="325.5" y="80" width="12" height="12" rx="2"/>
+<text class="ink2" x="343.5" y="91.0" font-size="13" text-anchor="start">Extra power, % of the highest clock</text>
+<text class="ink" x="286.0" y="135.0" font-size="14" text-anchor="end">4 cores 1.54 GHz</text>
+<path class="a" d="M300.0,112.0 h365.2 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-365.2 z"/>
+<text class="ink" x="677.2" y="125.0" font-size="13" text-anchor="start" font-weight="600">63 %</text>
+<path class="b" d="M300.0,132.0 h277.7 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-277.7 z"/>
+<text class="ink" x="589.7" y="145.0" font-size="13" text-anchor="start" font-weight="600">48 %</text>
+<text class="ink" x="286.0" y="189.0" font-size="14" text-anchor="end">4 cores 1.92 GHz  (Max eff.)</text>
+<path class="a" d="M300.0,166.0 h434.2 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-434.2 z"/>
+<text class="ink" x="746.2" y="179.0" font-size="13" text-anchor="start" font-weight="600">74 %</text>
+<path class="b" d="M300.0,186.0 h337.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-337.0 z"/>
+<text class="ink" x="649.0" y="199.0" font-size="13" text-anchor="start" font-weight="600">58 %</text>
+<text class="ink" x="286.0" y="243.0" font-size="14" text-anchor="end">4 cores 2.32 GHz  (Efficient)</text>
+<path class="a" d="M300.0,220.0 h503.2 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-503.2 z"/>
+<text class="ink" x="815.2" y="233.0" font-size="13" text-anchor="start" font-weight="600">86 %</text>
+<path class="b" d="M300.0,240.0 h415.5 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-415.5 z"/>
+<text class="ink" x="727.5" y="253.0" font-size="13" text-anchor="start" font-weight="600">71 %</text>
+<text class="ink" x="286.0" y="297.0" font-size="14" text-anchor="end">4 cores 2.71 GHz</text>
+<path class="a" d="M300.0,274.0 h568.7 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-568.7 z"/>
+<text class="ink" x="880.7" y="287.0" font-size="13" text-anchor="start" font-weight="600">97 %</text>
+<path class="b" d="M300.0,294.0 h583.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-583.0 z"/>
+<text class="ink" x="895.0" y="307.0" font-size="13" text-anchor="start" font-weight="600">99 %</text>
+<text class="ink" x="286.0" y="351.0" font-size="14" text-anchor="end">4 cores 2.80 GHz  (stock)</text>
+<path class="a" d="M300.0,328.0 h586.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-586.0 z"/>
+<text class="ink" x="898.0" y="341.0" font-size="13" text-anchor="start" font-weight="600">100 %</text>
+<path class="b" d="M300.0,348.0 h586.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-586.0 z"/>
+<text class="ink" x="898.0" y="361.0" font-size="13" text-anchor="start" font-weight="600">100 %</text>
+<text class="ink" x="286.0" y="405.0" font-size="14" text-anchor="end">Prime core 2.09 GHz  (Max eff.)</text>
+<path class="a" d="M300.0,382.0 h417.9 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-417.9 z"/>
+<text class="ink" x="729.9" y="395.0" font-size="13" text-anchor="start" font-weight="600">72 %</text>
+<path class="b" d="M300.0,402.0 h188.9 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-188.9 z"/>
+<text class="ink" x="500.9" y="415.0" font-size="13" text-anchor="start" font-weight="600">33 %</text>
+<text class="ink" x="286.0" y="459.0" font-size="14" text-anchor="end">Prime core 2.84 GHz  (Efficient)</text>
+<path class="a" d="M300.0,436.0 h532.6 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-532.6 z"/>
+<text class="ink" x="844.6" y="449.0" font-size="13" text-anchor="start" font-weight="600">91 %</text>
+<path class="b" d="M300.0,456.0 h258.6 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-258.6 z"/>
+<text class="ink" x="570.6" y="469.0" font-size="13" text-anchor="start" font-weight="600">45 %</text>
+<text class="ink" x="286.0" y="513.0" font-size="14" text-anchor="end">Prime core 3.19 GHz  (stock)</text>
+<path class="a" d="M300.0,490.0 h586.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-586.0 z"/>
+<text class="ink" x="898.0" y="503.0" font-size="13" text-anchor="start" font-weight="600">100 %</text>
+<path class="b" d="M300.0,510.0 h586.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-586.0 z"/>
+<text class="ink" x="898.0" y="523.0" font-size="13" text-anchor="start" font-weight="600">100 %</text>
+<line class="axis" x1="300" x2="300" y1="104" y2="534" stroke-width="1"/>
+</svg>

@@ -19,45 +19,45 @@
 <text class="ink2" x="50.0" y="91.0" font-size="13" text-anchor="start">Speed, % of 680 MHz</text>
 <rect class="b" x="220.5" y="80" width="12" height="12" rx="2"/>
 <text class="ink2" x="238.5" y="91.0" font-size="13" text-anchor="start">Extra power, % of 680 MHz (5.74 W)</text>
-<text class="ink" x="256.0" y="135.0" font-size="14" text-anchor="end">220 MHz</text>
-<path class="a" d="M270.0,112.0 h196.6 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-196.6 z"/>
-<text class="ink" x="478.6" y="125.0" font-size="13" text-anchor="start" font-weight="600">32 %</text>
-<path class="b" d="M270.0,132.0 h146.1 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-146.1 z"/>
-<text class="ink" x="428.1" y="145.0" font-size="13" text-anchor="start" font-weight="600">24 %</text>
-<text class="ink" x="256.0" y="189.0" font-size="14" text-anchor="end">295 MHz</text>
-<path class="a" d="M270.0,166.0 h265.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-265.0 z"/>
-<text class="ink" x="547.0" y="179.0" font-size="13" text-anchor="start" font-weight="600">43 %</text>
-<path class="b" d="M270.0,186.0 h194.7 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-194.7 z"/>
-<text class="ink" x="476.7" y="199.0" font-size="13" text-anchor="start" font-weight="600">32 %</text>
-<text class="ink" x="256.0" y="243.0" font-size="14" text-anchor="end">348 MHz</text>
-<path class="a" d="M270.0,220.0 h313.3 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-313.3 z"/>
-<text class="ink" x="595.3" y="233.0" font-size="13" text-anchor="start" font-weight="600">51 %</text>
-<path class="b" d="M270.0,240.0 h225.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-225.0 z"/>
-<text class="ink" x="507.0" y="253.0" font-size="13" text-anchor="start" font-weight="600">37 %</text>
-<text class="ink" x="256.0" y="297.0" font-size="14" text-anchor="end">401 MHz  (Max efficiency)</text>
-<path class="a" d="M270.0,274.0 h361.6 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-361.6 z"/>
-<text class="ink" x="643.6" y="287.0" font-size="13" text-anchor="start" font-weight="600">59 %</text>
-<path class="b" d="M270.0,294.0 h252.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-252.0 z"/>
-<text class="ink" x="534.0" y="307.0" font-size="13" text-anchor="start" font-weight="600">41 %</text>
-<text class="ink" x="256.0" y="351.0" font-size="14" text-anchor="end">475 MHz</text>
-<path class="a" d="M270.0,328.0 h429.1 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-429.1 z"/>
-<text class="ink" x="711.1" y="341.0" font-size="13" text-anchor="start" font-weight="600">70 %</text>
-<path class="b" d="M270.0,348.0 h375.1 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-375.1 z"/>
-<text class="ink" x="657.1" y="361.0" font-size="13" text-anchor="start" font-weight="600">61 %</text>
-<text class="ink" x="256.0" y="405.0" font-size="14" text-anchor="end">550 MHz  (Efficient)</text>
-<path class="a" d="M270.0,382.0 h497.5 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-497.5 z"/>
-<text class="ink" x="779.5" y="395.0" font-size="13" text-anchor="start" font-weight="600">81 %</text>
-<path class="b" d="M270.0,402.0 h433.5 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-433.5 z"/>
-<text class="ink" x="715.5" y="415.0" font-size="13" text-anchor="start" font-weight="600">71 %</text>
-<text class="ink" x="256.0" y="459.0" font-size="14" text-anchor="end">615 MHz</text>
-<path class="a" d="M270.0,436.0 h556.7 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-556.7 z"/>
-<text class="ink" x="838.7" y="449.0" font-size="13" text-anchor="start" font-weight="600">90 %</text>
-<path class="b" d="M270.0,456.0 h504.7 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-504.7 z"/>
-<text class="ink" x="786.7" y="469.0" font-size="13" text-anchor="start" font-weight="600">82 %</text>
-<text class="ink" x="256.0" y="513.0" font-size="14" text-anchor="end">680 MHz  (stock)</text>
-<path class="a" d="M270.0,490.0 h616.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-616.0 z"/>
+<text class="ink" x="286.0" y="135.0" font-size="14" text-anchor="end">220 MHz</text>
+<path class="a" d="M300.0,112.0 h186.9 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-186.9 z"/>
+<text class="ink" x="498.9" y="125.0" font-size="13" text-anchor="start" font-weight="600">32 %</text>
+<path class="b" d="M300.0,132.0 h138.9 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-138.9 z"/>
+<text class="ink" x="450.9" y="145.0" font-size="13" text-anchor="start" font-weight="600">24 %</text>
+<text class="ink" x="286.0" y="189.0" font-size="14" text-anchor="end">295 MHz</text>
+<path class="a" d="M300.0,166.0 h252.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-252.0 z"/>
+<text class="ink" x="564.0" y="179.0" font-size="13" text-anchor="start" font-weight="600">43 %</text>
+<path class="b" d="M300.0,186.0 h185.1 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-185.1 z"/>
+<text class="ink" x="497.1" y="199.0" font-size="13" text-anchor="start" font-weight="600">32 %</text>
+<text class="ink" x="286.0" y="243.0" font-size="14" text-anchor="end">348 MHz</text>
+<path class="a" d="M300.0,220.0 h297.9 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-297.9 z"/>
+<text class="ink" x="609.9" y="233.0" font-size="13" text-anchor="start" font-weight="600">51 %</text>
+<path class="b" d="M300.0,240.0 h213.9 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-213.9 z"/>
+<text class="ink" x="525.9" y="253.0" font-size="13" text-anchor="start" font-weight="600">37 %</text>
+<text class="ink" x="286.0" y="297.0" font-size="14" text-anchor="end">401 MHz  (Max efficiency)</text>
+<path class="a" d="M300.0,274.0 h343.9 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-343.9 z"/>
+<text class="ink" x="655.9" y="287.0" font-size="13" text-anchor="start" font-weight="600">59 %</text>
+<path class="b" d="M300.0,294.0 h239.6 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-239.6 z"/>
+<text class="ink" x="551.6" y="307.0" font-size="13" text-anchor="start" font-weight="600">41 %</text>
+<text class="ink" x="286.0" y="351.0" font-size="14" text-anchor="end">475 MHz</text>
+<path class="a" d="M300.0,328.0 h408.1 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-408.1 z"/>
+<text class="ink" x="720.1" y="341.0" font-size="13" text-anchor="start" font-weight="600">70 %</text>
+<path class="b" d="M300.0,348.0 h356.8 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-356.8 z"/>
+<text class="ink" x="668.8" y="361.0" font-size="13" text-anchor="start" font-weight="600">61 %</text>
+<text class="ink" x="286.0" y="405.0" font-size="14" text-anchor="end">550 MHz  (Efficient)</text>
+<path class="a" d="M300.0,382.0 h473.2 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-473.2 z"/>
+<text class="ink" x="785.2" y="395.0" font-size="13" text-anchor="start" font-weight="600">81 %</text>
+<path class="b" d="M300.0,402.0 h412.3 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-412.3 z"/>
+<text class="ink" x="724.3" y="415.0" font-size="13" text-anchor="start" font-weight="600">71 %</text>
+<text class="ink" x="286.0" y="459.0" font-size="14" text-anchor="end">615 MHz</text>
+<path class="a" d="M300.0,436.0 h529.6 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-529.6 z"/>
+<text class="ink" x="841.6" y="449.0" font-size="13" text-anchor="start" font-weight="600">90 %</text>
+<path class="b" d="M300.0,456.0 h480.1 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-480.1 z"/>
+<text class="ink" x="792.1" y="469.0" font-size="13" text-anchor="start" font-weight="600">82 %</text>
+<text class="ink" x="286.0" y="513.0" font-size="14" text-anchor="end">680 MHz  (stock)</text>
+<path class="a" d="M300.0,490.0 h586.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-586.0 z"/>
 <text class="ink" x="898.0" y="503.0" font-size="13" text-anchor="start" font-weight="600">100 %</text>
-<path class="b" d="M270.0,510.0 h616.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-616.0 z"/>
+<path class="b" d="M300.0,510.0 h586.0 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-586.0 z"/>
 <text class="ink" x="898.0" y="523.0" font-size="13" text-anchor="start" font-weight="600">100 %</text>
-<line class="axis" x1="270" x2="270" y1="104" y2="534" stroke-width="1"/>
+<line class="axis" x1="300" x2="300" y1="104" y2="534" stroke-width="1"/>
 </svg>

@@ -62,8 +62,11 @@ Back to stock: `fastboot flash boot_<slot> <your-stock-boot.img>`. Only `boot` i
 
 <p align="center"><img src="artwork/gpu_efficiency.svg" alt="GPU clock cap: at 550 MHz 81 % of the speed for 71 % of the extra power, at 401 MHz 59 % for 41 %" width="100%"></p>
 
+<p align="center"><img src="artwork/cpu_efficiency.svg" alt="CPU clock cap: 4 cores at 2.32 GHz do 86 % of the work for 71 % of the extra power, the prime core at 2.84 GHz 91 % for 45 %" width="100%"></p>
+
 The charts are drawn by `scripts/make_readme_charts.py` from the measurements in
-[`device/baseline/FINDINGS.md`](device/baseline/FINDINGS.md).
+[`device/baseline/FINDINGS.md`](device/baseline/FINDINGS.md). The prime core's 3.19 GHz step averaged only
+2.7 GHz in the test, so its last bar is less certain than the others.
 
 ## What has been tested
 

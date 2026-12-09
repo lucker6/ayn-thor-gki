@@ -40,7 +40,7 @@ def bar(x, y, w, h, cls):
 
 def chart(name, title, subtitle, rows, series, vmax, unit, fmt, legend_note=""):
     """Horizontal grouped bars: rows = [(label, [v1, v2, ...])], series = [(name, cls)]."""
-    width, left, right = 1000, 270, 110
+    width, left, right = 1000, 300, 110
     bar_h, gap_in, gap_row = 16, 4, 18
     top = 112
     group = len(series) * bar_h + (len(series) - 1) * gap_in
@@ -98,6 +98,24 @@ def main():
           [(f"{mhz} MHz" + {401: "  (Max efficiency)", 550: "  (Efficient)", 680: "  (stock)"}.get(mhz, ""),
             [mhz / 680 * 100, w / 5.74 * 100]) for mhz, w in caps],
           [("Speed, % of 680 MHz", "a"), ("Extra power, % of 680 MHz (5.74 W)", "b")],
+          100.0, " %", lambda v: f"{v:.0f}")
+    # FINDINGS "Efficiency" CPU table: sha256 work/s and extra power per cluster cap
+    # (one pinned worker per core). The 3187200 step of the prime core averaged only 2.7 GHz.
+    p3 = [(1536000, 107, 1.90), (1920000, 127, 2.30), (2323200, 147, 2.83), (2707200, 166, 3.96),
+          (2803200, 171, 3.98)]
+    p7 = [(2092800, 41.9, 1.52), (2841600, 53.3, 2.07), (3187200, 58.6, 4.65)]
+    tag = {1920000: "  (Max eff.)", 2323200: "  (Efficient)", 2803200: "  (stock)",
+           2092800: "  (Max eff.)", 2841600: "  (Efficient)", 3187200: "  (stock)"}
+    rows = [(f"4 cores {f / 1e6:.2f} GHz{tag.get(f, '')}", [w / 171 * 100, p / 3.98 * 100])
+            for f, w, p in p3]
+    rows += [(f"Prime core {f / 1e6:.2f} GHz{tag.get(f, '')}", [w / 58.6 * 100, p / 4.65 * 100])
+             for f, w, p in p7]
+    chart("cpu_efficiency.svg",
+          "CPU clock cap: work done vs. extra power",
+          "Measured throughput (sha256, all cores of the cluster busy), on battery. "
+          "100 % = AYN's highest clock.",
+          rows,
+          [("Work done, % of the highest clock", "a"), ("Extra power, % of the highest clock", "b")],
           100.0, " %", lambda v: f"{v:.0f}")
 
 

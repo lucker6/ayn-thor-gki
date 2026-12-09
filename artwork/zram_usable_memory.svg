@@ -19,30 +19,30 @@
 <text class="ink2" x="50.0" y="91.0" font-size="13" text-anchor="start">Stock: lzo-rle, 4 GB zram</text>
 <rect class="a" x="265.5" y="80" width="12" height="12" rx="2"/>
 <text class="ink2" x="283.5" y="91.0" font-size="13" text-anchor="start">This kernel + thor-tuner: lzo-rle + zstd, 6 GB</text>
-<text class="ink" x="256.0" y="135.0" font-size="14" text-anchor="end">PC game (Winlator/DroidDeck)</text>
-<path class="q" d="M270.0,112.0 h434.8 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-434.8 z"/>
-<text class="ink" x="716.8" y="125.0" font-size="13" text-anchor="start" font-weight="600">9.2 GiB</text>
-<path class="a" d="M270.0,132.0 h501.5 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-501.5 z"/>
-<text class="ink" x="783.5" y="145.0" font-size="13" text-anchor="start" font-weight="600">10.6 GiB</text>
-<text class="ink" x="256.0" y="189.0" font-size="14" text-anchor="end">Switch (Eden)</text>
-<path class="q" d="M270.0,166.0 h401.4 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-401.4 z"/>
-<text class="ink" x="683.4" y="179.0" font-size="13" text-anchor="start" font-weight="600">8.5 GiB</text>
-<path class="a" d="M270.0,186.0 h444.3 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-444.3 z"/>
-<text class="ink" x="726.3" y="199.0" font-size="13" text-anchor="start" font-weight="600">9.4 GiB</text>
-<text class="ink" x="256.0" y="243.0" font-size="14" text-anchor="end">PS2 / 3DS / RetroArch</text>
-<path class="q" d="M270.0,220.0 h468.2 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-468.2 z"/>
-<text class="ink" x="750.2" y="233.0" font-size="13" text-anchor="start" font-weight="600">9.9 GiB</text>
-<path class="a" d="M270.0,240.0 h549.2 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-549.2 z"/>
-<text class="ink" x="831.2" y="253.0" font-size="13" text-anchor="start" font-weight="600">11.6 GiB</text>
-<text class="ink" x="256.0" y="297.0" font-size="14" text-anchor="end">Android game</text>
-<path class="q" d="M270.0,274.0 h425.2 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-425.2 z"/>
-<text class="ink" x="707.2" y="287.0" font-size="13" text-anchor="start" font-weight="600">9.0 GiB</text>
-<path class="a" d="M270.0,294.0 h482.5 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-482.5 z"/>
-<text class="ink" x="764.5" y="307.0" font-size="13" text-anchor="start" font-weight="600">10.2 GiB</text>
-<text class="ink" x="256.0" y="351.0" font-size="14" text-anchor="end">Background apps</text>
-<path class="q" d="M270.0,328.0 h496.8 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-496.8 z"/>
-<text class="ink" x="778.8" y="341.0" font-size="13" text-anchor="start" font-weight="600">10.5 GiB</text>
-<path class="a" d="M270.0,348.0 h587.4 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-587.4 z"/>
-<text class="ink" x="869.4" y="361.0" font-size="13" text-anchor="start" font-weight="600">12.4 GiB</text>
-<line class="axis" x1="270" x2="270" y1="104" y2="372" stroke-width="1"/>
+<text class="ink" x="286.0" y="135.0" font-size="14" text-anchor="end">PC game (Winlator/DroidDeck)</text>
+<path class="q" d="M300.0,112.0 h413.5 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-413.5 z"/>
+<text class="ink" x="725.5" y="125.0" font-size="13" text-anchor="start" font-weight="600">9.2 GiB</text>
+<path class="a" d="M300.0,132.0 h477.1 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-477.1 z"/>
+<text class="ink" x="789.1" y="145.0" font-size="13" text-anchor="start" font-weight="600">10.6 GiB</text>
+<text class="ink" x="286.0" y="189.0" font-size="14" text-anchor="end">Switch (Eden)</text>
+<path class="q" d="M300.0,166.0 h381.8 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-381.8 z"/>
+<text class="ink" x="693.8" y="179.0" font-size="13" text-anchor="start" font-weight="600">8.5 GiB</text>
+<path class="a" d="M300.0,186.0 h422.6 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-422.6 z"/>
+<text class="ink" x="734.6" y="199.0" font-size="13" text-anchor="start" font-weight="600">9.4 GiB</text>
+<text class="ink" x="286.0" y="243.0" font-size="14" text-anchor="end">PS2 / 3DS / RetroArch</text>
+<path class="q" d="M300.0,220.0 h445.3 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-445.3 z"/>
+<text class="ink" x="757.3" y="233.0" font-size="13" text-anchor="start" font-weight="600">9.9 GiB</text>
+<path class="a" d="M300.0,240.0 h522.5 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-522.5 z"/>
+<text class="ink" x="834.5" y="253.0" font-size="13" text-anchor="start" font-weight="600">11.6 GiB</text>
+<text class="ink" x="286.0" y="297.0" font-size="14" text-anchor="end">Android game</text>
+<path class="q" d="M300.0,274.0 h404.5 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-404.5 z"/>
+<text class="ink" x="716.5" y="287.0" font-size="13" text-anchor="start" font-weight="600">9.0 GiB</text>
+<path class="a" d="M300.0,294.0 h458.9 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-458.9 z"/>
+<text class="ink" x="770.9" y="307.0" font-size="13" text-anchor="start" font-weight="600">10.2 GiB</text>
+<text class="ink" x="286.0" y="351.0" font-size="14" text-anchor="end">Background apps</text>
+<path class="q" d="M300.0,328.0 h472.5 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-472.5 z"/>
+<text class="ink" x="784.5" y="341.0" font-size="13" text-anchor="start" font-weight="600">10.5 GiB</text>
+<path class="a" d="M300.0,348.0 h558.8 a4.0,4.0 0 0 1 4.0,4.0 v8.0 a4.0,4.0 0 0 1 -4.0,4.0 h-558.8 z"/>
+<text class="ink" x="870.8" y="361.0" font-size="13" text-anchor="start" font-weight="600">12.4 GiB</text>
+<line class="axis" x1="300" x2="300" y1="104" y2="372" stroke-width="1"/>
 </svg>

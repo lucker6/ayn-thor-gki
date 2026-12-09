@@ -47,10 +47,10 @@ on:
         type: choice
         options: ["off", "on"]
       zstd:
-        description: "zstd 1.5.7 library from v6.15 (patches/zstd): off | on (tested, v1.1.0)"
+        description: "zstd library (patches/zstd): off | on = 1.5.7 from v6.15 (tested, v1.1.0) | 1.6.0 (release tarball via upstream importer, untested)"
         default: "on"
         type: choice
-        options: ["off", "on"]
+        options: ["off", "on", "1.6.0"]
       zram_recomp:
         description: "zram recompression, zram/zsmalloc built in (patches/zram): off | on (tested, v1.1.0)"
         default: "on"
@@ -61,13 +61,18 @@ on:
         default: "on"
         type: choice
         options: ["off", "on"]
+      zram_lkm:
+        description: "Also build lz4k/lz4kd/lz4k_oplus zram modules (misaka5202/zram-lkm v0.1.7) against this kernel, test only: off | on"
+        default: "off"
+        type: choice
+        options: ["off", "on"]
       crc_only:
         description: "Fast mode: compile objects only (no vmlinux link), gate on .symversions CRCs"
         default: false
         type: boolean
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.clang_version }}-${{ inputs.ack_commit }}-${{ inputs.kernelsu }}-${{ inputs.ntsync }}-${{ inputs.mglru }}-${{ inputs.bbg }}-${{ inputs.zstd }}-${{ inputs.zram_recomp }}-${{ inputs.lz4 }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.clang_version }}-${{ inputs.ack_commit }}-${{ inputs.kernelsu }}-${{ inputs.ntsync }}-${{ inputs.mglru }}-${{ inputs.bbg }}-${{ inputs.zstd }}-${{ inputs.zram_recomp }}-${{ inputs.lz4 }}-${{ inputs.zram_lkm }}
   cancel-in-progress: false
 
 permissions:
@@ -184,8 +189,9 @@ jobs:
             bash scripts/add_bbg.sh "$KSRC" 48d9fdea643bcb41d204541400e9d8656b97a54f
             FRAGS+=(configs/bbg.fragment)
           fi
-          if [ "${{ inputs.zstd }}" = on ]; then
-            bash scripts/add_zstd.sh "$KSRC" patches/zstd
+          if [ "${{ inputs.zstd }}" != off ]; then
+            ZSTD_VERSION=$([ "${{ inputs.zstd }}" = on ] && echo 1.5.7 || echo "${{ inputs.zstd }}") \
+              bash scripts/add_zstd.sh "$KSRC" patches/zstd
           fi
           if [ "${{ inputs.lz4 }}" = on ]; then
             bash scripts/add_lz4.sh "$KSRC" patches/lz4
@@ -310,6 +316,11 @@ jobs:
           python3 -I scripts/check_module_crcs.py --symvers "$SYMVERS" \
             --ignore configs/crc_ignore.txt $EXPECT --show 60 | tee crc_gate.txt
 
+      - name: zram-lkm modules (lz4k, lz4kd, lz4k_oplus) against this kernel
+        if: ${{ inputs.zram_lkm == 'on' && !inputs.crc_only }}
+        continue-on-error: true
+        run: bash scripts/build_zram_lkm.sh "$KSRC" "$KOUT" dist/zram-lkm
+
       - name: Collect outputs
         if: always()
         run: |
@@ -321,7 +332,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: thor-gki-${{ env.ACK_SHA }}-${{ inputs.clang_version }}-${{ inputs.ayn_compat }}-ksu-${{ inputs.kernelsu }}-ntsync-${{ inputs.ntsync }}-mglru-${{ inputs.mglru }}-bbg-${{ inputs.bbg }}-zstd-${{ inputs.zstd }}-zram-${{ inputs.zram_recomp }}-lz4-${{ inputs.lz4 }}
+          name: thor-gki-${{ env.ACK_SHA }}-${{ inputs.clang_version }}-${{ inputs.ayn_compat }}-ksu-${{ inputs.kernelsu }}-ntsync-${{ inputs.ntsync }}-mglru-${{ inputs.mglru }}-bbg-${{ inputs.bbg }}-zstd-${{ inputs.zstd }}-zram-${{ inputs.zram_recomp }}-lz4-${{ inputs.lz4 }}-lkm-${{ inputs.zram_lkm }}
           path: dist/
           retention-days: 14
 

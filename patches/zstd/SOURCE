@@ -15,3 +15,13 @@
 #   - lib/zstd/common/mem.h: <asm/unaligned.h> (linux/unaligned.h only exists since v6.12).
 # KMI: no stock module of the Thor imports any zstd symbol (598 .ko checked); the old ZSTD_*
 # exports are only in Google's Xiaomi symbol list.
+# Optional zstd 1.6.0 (build input zstd=1.6.0, 2026-12-09, untested on the device): no kernel
+# release carries it yet, so add_zstd.sh regenerates lib/zstd and include/linux/zstd*.h from the
+# facebook/zstd v1.6.0 release tarball (sha256 2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8)
+# with upstream's own importer (contrib/linux-kernel `make libzstd`). Checked locally: for 1.5.7
+# the importer reproduces v6.15 except x86-only BMI2 gating, a btrfs-motivated row-matchfinder
+# threshold (already in 1.6.0) and newer kernel wrappers (already in 1.6.0); for 1.6.0 the
+# wrappers, Makefile, mem.h and zstd_errors.h equal v6.15, so both patches apply unchanged.
+# NEON/SVE2 macros are compiled out (ZSTD_NO_INTRINSICS); the scalar aarch64 paths
+# (#4413/#4414/#4418) stay. gnu89 + -Wdeclaration-after-statement -Wvla -Werror syntax check
+# of the 1.6.0 sources (host and -D__aarch64__) passes.

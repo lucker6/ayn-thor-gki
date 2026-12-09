@@ -20,3 +20,7 @@ b57a03d63f9b34501551ecb62e5fc59ed4432e04b4cbfff8b39b5f9aa2e22c31 0028-tu-expose-
 # Android NDK r29 as in StevenMXZ's recipe; no official checksum is listed any more (the page
 # shows r30), so the build logs its sha256.
 NDK_URL=https://dl.google.com/android/repository/android-ndk-r29-linux.zip
+# Optional "recovery" variant: StevenMXZ's KGSL context recovery (patches/a6xx, applied to all
+# chips in Turnip v27.0.0-R3 = commit 4b796491, GPL-3.0). Applies on top of armada's patches.
+STEVEN_COMMIT=4b796491db77b896852354e5484a0ac839e63adc
+KGSL_RECOVERY_SHA256=3cf7a5ad711726b32f79fd98b51cda4ef3b05c0f68be59d393f10e89f61b51a4

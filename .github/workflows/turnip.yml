@@ -18,6 +18,7 @@ jobs:
         # r1 (Mesa f28352d1) fails: armada's 0020 mesh patch needs Mesa API of December
         # (tu_cs_wge_cntl, tu_program_state), CI run 48286454797. Kept in build.sh for reference.
         base: [armada]
+        extra: ["", recovery]
     steps:
       - uses: actions/checkout@v4
 
@@ -30,10 +31,10 @@ jobs:
           "$HOME/.local/bin/meson" --version
 
       - name: Build
-        run: bash drivers/turnip/build.sh ${{ matrix.base }} out
+        run: bash drivers/turnip/build.sh ${{ matrix.base }} out ${{ matrix.extra }}
 
       - uses: actions/upload-artifact@v4
         with:
-          name: turnip-a740-${{ matrix.base }}
+          name: turnip-a740-${{ matrix.base }}${{ matrix.extra && format('-{0}', matrix.extra) || '' }}
           path: out/
           if-no-files-found: error

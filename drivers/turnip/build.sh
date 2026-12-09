@@ -3,9 +3,10 @@
 # pack it as an AdrenoTools zip (libvulkan_freedreno.so + meta.json) for Winlator/DroidDeck/emulators.
 # Android recipe (NDK r29, cross file, meson options, NDK fixes) from StevenMXZ/Adreno-Tools-Drivers
 # build_turnip.sh @b3b32ad (GPL-3.0), without its D32S8 hang-workaround revert.
-# Usage: build.sh <armada|r1> <outdir>        (runs on ubuntu-24.04 in CI)
+# Usage: build.sh <armada|r1> <outdir> [recovery]   (runs on ubuntu-24.04 in CI)
+# recovery: also apply StevenMXZ's KGSL context recovery patch (from Turnip R3).
 set -euo pipefail
-BASE=${1:?armada or r1}; OUT=$(realpath -m "${2:?outdir}")
+BASE=${1:?armada or r1}; OUT=$(realpath -m "${2:?outdir}"); EXTRA=${3:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=SOURCES
 . "$HERE/SOURCES"
@@ -42,6 +43,13 @@ for p in "$W"/patches/*.patch; do
   echo "$(basename "$p"): $(echo "$out" | grep -c 'with fuzz') hunk(s) with fuzz"
   echo "$out" | grep 'with fuzz' || true
 done
+if [ "$EXTRA" = recovery ]; then
+  curl -fsSL -o "$W/kgsl-recovery.patch" \
+    "https://raw.githubusercontent.com/StevenMXZ/Adreno-Tools-Drivers/$STEVEN_COMMIT/patches/a6xx/0002-kgsl-context-recovery.patch"
+  echo "$KGSL_RECOVERY_SHA256  $W/kgsl-recovery.patch" | sha256sum -c --quiet
+  git apply "$W/kgsl-recovery.patch"
+  echo "applied KGSL context recovery (StevenMXZ $STEVEN_COMMIT)"
+fi
 if find . -name '*.rej' | grep -q .; then find . -name '*.rej'; exit 1; fi
 
 echo "== NDK fixes (StevenMXZ apply_android_ndk_fixes)"
@@ -95,13 +103,13 @@ SO=$W/inst/lib/libvulkan_freedreno.so
 echo "NEEDED: $("$NDK/llvm-readelf" -d "$SO" | grep NEEDED | sed 's/.*\[\(.*\)\]/\1/' | tr '\n' ' ')"
 strings "$SO" | grep -m1 -E '^Mesa [0-9]'
 
-short=${MESA:0:8}
-name="Turnip A740 armada-patched (Mesa $short)"
+short=${MESA:0:8}; tag=$BASE${EXTRA:+-$EXTRA}
+name="Turnip A740 armada${EXTRA:++$EXTRA} (Mesa $short)"
 cat > "$W/inst/lib/meta.json" <<META
 {
   "schemaVersion": 1,
   "name": "$name",
-  "description": "Mesa $short ($BASE base) + armada A740 patches (armada $ARMADA_COMMIT), KGSL. Unofficial test build, ayn-thor-gki",
+  "description": "Mesa $short ($BASE base) + armada A740 patches (armada $ARMADA_COMMIT)${EXTRA:+ + StevenMXZ KGSL context recovery}, KGSL. Unofficial test build, ayn-thor-gki",
   "author": "lucker6 (patches: armada; Android recipe: StevenMXZ)",
   "packageVersion": "1",
   "vendor": "Mesa",
@@ -111,5 +119,5 @@ cat > "$W/inst/lib/meta.json" <<META
 }
 META
 python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$W/inst/lib/meta.json"
-(cd "$W/inst/lib" && zip -9 -q -X "$OUT/Turnip-A740-armada-$BASE-$short.zip" libvulkan_freedreno.so meta.json)
+(cd "$W/inst/lib" && zip -9 -q -X "$OUT/Turnip-A740-$tag-$short.zip" libvulkan_freedreno.so meta.json)
 sha256sum "$OUT"/*.zip
